@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from clp.deskew import deskew, read_oxts_motion
 from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, edge_score
 from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
 from clp.project import perturb, project
@@ -16,13 +17,17 @@ INJECT = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.5), (2.0, -1.0)]   # (yaw, pitch) deg
 GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
-def load(drive, step, start=0, edges="ring", max_range=None):
+def load(drive, step, start=0, edges="ring", max_range=None, spin=0):
     """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers.
-    max_range: keep only edge points closer than this (m); None = all."""
+    max_range: keep only edge points closer than this (m); None = all.
+    spin: 0 = raw scan; +1 / -1 = motion-compensate assuming clockwise / counter-clockwise spin."""
     out = []
     for ip, vp in frame_paths(drive)[start::step]:
         img = read_image(ip)
         pts = read_velodyne(vp)
+        if spin:
+            ox = str(vp).replace("velodyne_points", "oxts").replace(".bin", ".txt")
+            pts = deskew(pts, *read_oxts_motion(ox), spin=spin)
         e = depth_edge_mask(pts)
         if edges == "both":
             e |= cross_ring_edge_mask(pts)
