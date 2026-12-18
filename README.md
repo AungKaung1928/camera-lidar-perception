@@ -23,6 +23,20 @@ What it says:
 - Rotation error moves points by about f * tan(angle), nearly the same at every depth: 1 deg of pitch is 12.6 px = 721 px * tan(1 deg) (f from P_rect_02), and yaw is a bit more (14-16 px) because off-axis points move further. Translation error falls off as f * t / z, so a 10 cm error matters close up (~10 px under 10 m) and almost vanishes far away (< 3 px at 20-40 m). A far pedestrian is safe from a small translation error and not from a small rotation error.
 - The edge score catches yaw and x-translation in every frame at 1 deg / 10 cm, and pitch in 93 % of frames. It is nearly blind to ty and roll at those sizes. The depth edges come from jumps along a horizontal scan ring, so they mark mostly vertical object boundaries; a vertical shift slides points along those boundaries instead of off them.
 
+## Object level
+
+`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
+
+| error | size | points kept, objects < 20 m | points kept, objects >= 20 m |
+|---|---|---|---|
+| yaw | 1 deg | 0.963 | 0.824 |
+| pitch | 1 deg | 0.938 | 0.814 |
+| yaw | 2 deg | 0.822 | 0.589 |
+| tx | 10 cm | 0.997 | 0.995 |
+| ty | 20 cm | 0.972 | 0.943 |
+
+Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % of a far object's points fall outside. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at 1 deg of pitch, because points slide onto the road or the background. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (15 objects), so read them as 15 objects, not 668 samples.
+
 ## Reproduce
 
 ```bash
@@ -33,6 +47,7 @@ scripts/download_kitti.sh data/kitti         # 646 MB, sha256-checked
 K=data/kitti/2011_09_26
 PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
 PYTHONPATH=. python scripts/plot_sensitivity.py
+PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
 ```
 
 The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`.
@@ -40,6 +55,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 ## Code
 
 - `clp/project.py`: u ~ P_rect_02 · R_rect_00 · Tr_velo_to_cam · X, drops points behind the camera or outside the image; `perturb` left-multiplies an error in the camera frame.
+- `clp/tracklets.py`: tracklet XML reader, point-in-3D-box, box corners.
 - `clp/edges.py`: LiDAR depth-edge mask, Canny distance map, edge score (after Levinson and Thrun, RSS 2013).
 - `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image.
 

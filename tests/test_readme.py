@@ -18,3 +18,19 @@ def test_readme_table_matches_json():
         assert f'{r["disp_px_mean_by_depth"][2]:.1f}' == far
         assert f'{r["edge_rise_pct_mean"]:+.1f}' == edge
         assert f'{r["frac_frames_score_worse"] * 100:.0f}' == worse
+
+
+def test_readme_box_table_matches_json():
+    res = json.loads((ROOT / "runs/box_fusion.json").read_text())
+    text = (ROOT / "README.md").read_text()
+    rows = re.findall(r"^\| (\w+) \| ([\d.]+) (deg|cm) \| (0\.\d{3}) \| (0\.\d{3}) \|$", text, re.M)
+    assert len(rows) == 5
+    for name, size, unit, near, far in rows:
+        d, t = (float(size), 0.0) if unit == "deg" else (0.0, float(size) / 100)
+        got = [f'{r["hit_mean"]:.3f}' for r in res["results"]
+               if r["name"] == name and r["rot_deg"] == d and abs(r["trans_m"] - t) < 1e-9]
+        assert got == [near, far]
+    assert f'{res["n_instances"]} object-frames' in text
+    none_far = next(r for r in res["results"] if r["kind"] == "none" and r["range_m"][0] == 20)
+    pitch_far = next(r for r in res["results"] if r["name"] == "pitch" and r["rot_deg"] == 1.0 and r["range_m"][0] == 20)
+    assert f'{none_far["depth_err_median_m"]:.2f} m off' in text and f'{pitch_far["depth_err_median_m"]:.2f} m off' in text
