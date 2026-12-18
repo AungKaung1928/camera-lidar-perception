@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from clp.deskew import deskew, read_oxts_motion
+from clp.ground import fit_ground_plane, height_above
 from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, edge_score
 from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
 from clp.project import perturb, project
@@ -17,9 +18,10 @@ INJECT = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.5), (2.0, -1.0)]   # (yaw, pitch) deg
 GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
-def load(drive, step, start=0, edges="ring", max_range=None, spin=0):
+def load(drive, step, start=0, edges="ring", max_range=None, spin=0, min_height=None):
     """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers.
     max_range: keep only edge points closer than this (m); None = all.
+    min_height: drop edge points less than this (m) above a RANSAC ground plane; None = off.
     spin: 0 = raw scan; +1 / -1 = motion-compensate assuming clockwise / counter-clockwise spin."""
     out = []
     for ip, vp in frame_paths(drive)[start::step]:
@@ -32,6 +34,8 @@ def load(drive, step, start=0, edges="ring", max_range=None, spin=0):
         if edges == "both":
             e |= cross_ring_edge_mask(pts)
         e &= pts[:, 0] > 0.5
+        if min_height is not None:
+            e &= height_above(pts, fit_ground_plane(pts)) > min_height
         if max_range is not None:
             e &= np.linalg.norm(pts[:, :3], axis=1) < max_range
         out.append((pts[e], edge_distance_map(img), img.shape[1], img.shape[0]))

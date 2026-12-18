@@ -23,6 +23,7 @@ if __name__ == "__main__":
     ap.add_argument("--edges", choices=["ring", "both"], default="ring")
     ap.add_argument("--max-range", type=float, default=None)
     ap.add_argument("--spin", type=int, choices=[-1, 0, 1], default=0, help="deskew: 0 off, 1 clockwise, -1 control")
+    ap.add_argument("--min-height", type=float, default=None, help="drop edge points below this height (m) above a RANSAC ground plane")
     ap.add_argument("--out", default="runs/score_optimum.json")
     a = ap.parse_args()
     P, R0, Tr = load_calib(a.calib)
@@ -30,7 +31,7 @@ if __name__ == "__main__":
     for d in a.drives:
         subs = []
         for start in range(a.step):
-            frames = load(d, a.step, start, a.edges, a.max_range, a.spin)
+            frames = load(d, a.step, start, a.edges, a.max_range, a.spin, a.min_height)
             cy, cx = search(frames, P, R0, Tr)
             subs.append({"start": start, "n_frames": len(frames), "yaw_deg": float(cy), "pitch_deg": float(cx)})
             print(Path(d).name, subs[-1], flush=True)
@@ -41,4 +42,4 @@ if __name__ == "__main__":
                        "pitch_mean": round(float(p.mean()), 3), "pitch_std": round(float(p.std()), 3)})
         print({k: v for k, v in drives[-1].items() if k != "subsets"}, flush=True)
     Path(a.out).write_text(json.dumps({"grid_deg": [float(GRID[0]), float(GRID[-1]), 0.1],
-                                       "frame_step": a.step, "edges": a.edges, "max_range_m": a.max_range, "deskew_spin": a.spin, "drives": drives}, indent=1) + "\n")
+                                       "frame_step": a.step, "edges": a.edges, "max_range_m": a.max_range, "deskew_spin": a.spin, "min_height_m": a.min_height, "drives": drives}, indent=1) + "\n")
