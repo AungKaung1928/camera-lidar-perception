@@ -48,3 +48,13 @@ def test_cross_ring_ignores_flat_ground():
     h = 1.73
     rings = [_ring(np.full(len(az), h / np.sin(np.deg2rad(-e))), e, az) for e in (-8.0, -7.6, -7.2)]
     assert not cross_ring_edge_mask(np.concatenate(rings)).any()
+
+
+def test_oriented_maps_separate_vertical_and_horizontal_edges():
+    from clp.edges import oriented_distance_maps
+    img = np.zeros((200, 200, 3), np.uint8)
+    img[:, 100:] = 255            # vertical edge at u = 100
+    img[150:, :50] = 255          # horizontal edge at v = 150 (left part only)
+    dv, dh = oriented_distance_maps(img)
+    assert dv[50, 100] <= 1.0 and dh[50, 100] > 20          # on the vertical edge
+    assert dh[150, 25] <= 1.0 and dv[150, 25] > 20          # on the horizontal edge

@@ -10,7 +10,7 @@ import numpy as np
 
 from clp.deskew import deskew, read_oxts_motion
 from clp.ground import fit_ground_plane, height_above
-from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, edge_score
+from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, oriented_distance_maps
 from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
 from clp.project import perturb, project
 
@@ -19,7 +19,9 @@ GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
 def load(drive, step, start=0, edges="ring", max_range=None, spin=0, min_height=None):
-    """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers.
+    """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers;
+    'oriented' = both, with scan-order edges scored against vertical and cross-ring edges
+    against horizontal image edges. Returns per frame ([(points, distance map), ...], w, h).
     max_range: keep only edge points closer than this (m); None = all.
     min_height: drop edge points less than this (m) above a RANSAC ground plane; None = off.
     spin: 0 = raw scan; +1 / -1 = motion-compensate assuming clockwise / counter-clockwise spin."""
@@ -30,20 +32,34 @@ def load(drive, step, start=0, edges="ring", max_range=None, spin=0, min_height=
         if spin:
             ox = str(vp).replace("velodyne_points", "oxts").replace(".bin", ".txt")
             pts = deskew(pts, *read_oxts_motion(ox), spin=spin)
-        e = depth_edge_mask(pts)
-        if edges == "both":
-            e |= cross_ring_edge_mask(pts)
-        e &= pts[:, 0] > 0.5
+        ring = depth_edge_mask(pts)
+        cross = cross_ring_edge_mask(pts) if edges in ("both", "oriented") else np.zeros(len(pts), bool)
+        keep = pts[:, 0] > 0.5
         if min_height is not None:
-            e &= height_above(pts, fit_ground_plane(pts)) > min_height
+            keep &= height_above(pts, fit_ground_plane(pts)) > min_height
         if max_range is not None:
-            e &= np.linalg.norm(pts[:, :3], axis=1) < max_range
-        out.append((pts[e], edge_distance_map(img), img.shape[1], img.shape[0]))
+            keep &= np.linalg.norm(pts[:, :3], axis=1) < max_range
+        h, w = img.shape[:2]
+        if edges == "oriented":
+            dv, dh = oriented_distance_maps(img)
+            out.append(([(pts[ring & keep], dv), (pts[cross & keep], dh)], w, h))
+        else:
+            out.append(([(pts[(ring | cross) & keep], edge_distance_map(img))], w, h))
     return out
 
 
+def frame_score(pairs, P, R0, T, w, h):
+    """Mean distance (px) to the matching image edges over all projected edge points of one frame."""
+    vals = []
+    for p, d in pairs:
+        uv = project(p, P, R0, T, w, h)[0].astype(int)
+        vals.append(d[uv[:, 1], uv[:, 0]])
+    v = np.concatenate(vals)
+    return float(v.mean()) if len(v) else float("nan")
+
+
 def mean_score(frames, P, R0, T):
-    return float(np.mean([edge_score(project(p, P, R0, T, w, h)[0], d) for p, d, w, h in frames]))
+    return float(np.mean([frame_score(pairs, P, R0, T, w, h) for pairs, w, h in frames]))
 
 
 def search(frames, P, R0, Tbad):
@@ -57,7 +73,7 @@ if __name__ == "__main__":
     ap.add_argument("--drive", required=True)
     ap.add_argument("--calib", required=True)
     ap.add_argument("--step", type=int, default=10)
-    ap.add_argument("--edges", choices=["ring", "both"], default="ring")
+    ap.add_argument("--edges", choices=["ring", "both", "oriented"], default="ring")
     ap.add_argument("--out", default="runs/recover_calib.json")
     a = ap.parse_args()
     P, R0, Tr = load_calib(a.calib)

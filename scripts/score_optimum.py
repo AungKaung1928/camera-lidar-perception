@@ -20,7 +20,7 @@ if __name__ == "__main__":
     ap.add_argument("--calib", required=True)
     ap.add_argument("--drives", nargs="+", required=True)
     ap.add_argument("--step", type=int, default=10)
-    ap.add_argument("--edges", choices=["ring", "both"], default="ring")
+    ap.add_argument("--edges", choices=["ring", "both", "oriented"], default="ring")
     ap.add_argument("--max-range", type=float, default=None)
     ap.add_argument("--spin", type=int, choices=[-1, 0, 1], default=0, help="deskew: 0 off, 1 clockwise, -1 control")
     ap.add_argument("--min-height", type=float, default=None, help="drop edge points below this height (m) above a RANSAC ground plane")

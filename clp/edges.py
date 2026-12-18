@@ -68,3 +68,20 @@ def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4)
             close = np.abs(a[pos] - az[idx]) < np.deg2rad(max_daz_deg)
             mask[idx] |= close & ((r[nb[pos]] - r[idx]) > min_jump_m)
     return mask & (points[:, 2] > ground_z)
+
+
+def oriented_distance_maps(img_bgr, lo=100, hi=200):
+    """Distance maps to vertical and to horizontal Canny edges, split by gradient direction.
+
+    A pixel with |dI/dx| >= |dI/dy| lies on a vertical edge. Scan-order LiDAR edges
+    (vertical object boundaries) should be scored against the first map, cross-ring
+    edges (object tops) against the second.
+    """
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, lo, hi) > 0
+    gx = np.abs(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3))
+    gy = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+    vert = edges & (gx >= gy)
+    horz = edges & (gx < gy)
+    dt = lambda m: cv2.distanceTransform((~m).astype(np.uint8), cv2.DIST_L2, 3)
+    return dt(vert), dt(horz)
