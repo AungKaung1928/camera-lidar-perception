@@ -1,0 +1,58 @@
+# camera-lidar-perception
+
+How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can the data itself show the error without labels? Measured on real KITTI raw data (drive 2011_09_26_0005, all 154 frames, Velodyne HDL-64E into rectified camera 2).
+
+![calibration sensitivity](docs/calib_sensitivity.png)
+
+## Result
+
+Each row injects one error into the LiDAR-to-camera transform, expressed in the camera frame (x right, y down, z forward; pitch = about x, yaw = about y, roll = about z). "Shift" is the mean pixel distance between each LiDAR point projected with the true and the perturbed calibration. "Edge score" is a label-free check: mean distance (px) from projected LiDAR depth edges (range jump > 0.5 m between scan neighbours) to Canny edges in the image, relative to the true calibration. "Frames worse" is the share of the 154 frames where the score got worse.
+
+| error | size | shift, points < 10 m (px) | shift, points 20-40 m (px) | edge score | frames worse (%) |
+|---|---|---|---|---|---|
+| yaw | 1 deg | 15.5 | 14.3 | +35.4 | 100 |
+| pitch | 1 deg | 13.1 | 12.6 | +16.2 | 93 |
+| roll | 1 deg | 6.1 | 3.9 | +2.1 | 71 |
+| tx | 10 cm | 9.8 | 2.7 | +16.6 | 100 |
+| ty | 10 cm | 9.6 | 2.7 | +1.9 | 49 |
+| tz | 10 cm | 4.9 | 0.8 | +2.0 | 73 |
+
+All sizes (0.25-2 deg, 2-20 cm, per axis, per depth bin, spread over frames) are in `runs/calib_sensitivity.json`. `tests/test_readme.py` fails if this table drifts from that file.
+
+What it says:
+- Rotation error moves points by about f * tan(angle), nearly the same at every depth: 1 deg of pitch is 12.6 px = 721 px * tan(1 deg) (f from P_rect_02), and yaw is a bit more (14-16 px) because off-axis points move further. Translation error falls off as f * t / z, so a 10 cm error matters close up (~10 px under 10 m) and almost vanishes far away (< 3 px at 20-40 m). A far pedestrian is safe from a small translation error and not from a small rotation error.
+- The edge score catches yaw and x-translation in every frame at 1 deg / 10 cm, and pitch in 93 % of frames. It is nearly blind to ty and roll at those sizes. The depth edges come from jumps along a horizontal scan ring, so they mark mostly vertical object boundaries; a vertical shift slides points along those boundaries instead of off them.
+
+## Reproduce
+
+```bash
+git clone https://github.com/AungKaung1928/camera-lidar-perception && cd camera-lidar-perception
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+./verify.sh                                  # unit tests, synthetic fixtures, no data needed
+scripts/download_kitti.sh data/kitti         # 646 MB, sha256-checked
+K=data/kitti/2011_09_26
+PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
+PYTHONPATH=. python scripts/plot_sensitivity.py
+```
+
+The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`.
+
+## Code
+
+- `clp/project.py`: u ~ P_rect_02 · R_rect_00 · Tr_velo_to_cam · X, drops points behind the camera or outside the image; `perturb` left-multiplies an error in the camera frame.
+- `clp/edges.py`: LiDAR depth-edge mask, Canny distance map, edge score (after Levinson and Thrun, RSS 2013).
+- `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image.
+
+## Limits
+
+- One drive (residential, 154 frames). Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
+- The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
+- One error axis at a time; combined errors are not measured.
+- Synced and rectified data, camera 2 only, no motion compensation of the LiDAR sweep.
+- The edge score only detects error here. Recovering the calibration by minimising it is not done yet.
+
+## Data and licence
+
+Code: MIT (LICENSE). Data: KITTI raw, CC BY-NC-SA 3.0, not redistributed here; download it from the source with the script above. Non-commercial use only.
+
+A. Geiger, P. Lenz, C. Stiller, R. Urtasun. Vision meets Robotics: The KITTI Dataset. International Journal of Robotics Research (IJRR), 2013.
