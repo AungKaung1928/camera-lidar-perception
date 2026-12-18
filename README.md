@@ -48,7 +48,9 @@ Far objects are smaller in the image, so the same angular error pushes a larger 
 | -0.7, 0.5 | -0.1 | -0.8 | -0.4 |
 | 2.0, -1.0 | -0.1 | -0.8 | -0.3 |
 
-Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch; with object-top edges added (last column, same 16 frames, yaw unchanged) it sits 0.3-0.4 deg off. Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
+Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch; with object-top edges added (last column, same 16 frames, yaw unchanged) it sits 0.3-0.4 deg off. About 70 s on one CPU thread.
+
+Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
 
 Scan-order edges only (the score used above):
 
@@ -66,7 +68,7 @@ Plus object-top edges (`--edges both`: a non-ground point more than 0.5 m closer
 | 0002 | 10.4 | -0.11 +- 0.09 | 0.11 +- 0.14 |
 | 0060 | 0.0 | 0.09 +- 0.03 | -2.30 +- 0.00 |
 
-(mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg). The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found. About 70 s on one CPU thread.
+(mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg). The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found.
 
 ## Reproduce
 
