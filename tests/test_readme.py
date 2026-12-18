@@ -75,3 +75,11 @@ def test_readme_deskew_table_matches_json():
         d = json.loads((ROOT / "runs" / f"{f}.json").read_text())["drives"][0]
         row = f"| {label} | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
         assert row in text, row
+
+
+def test_readme_heldout_table_matches_json():
+    text = (ROOT / "README.md").read_text()
+    for label, f in {"both edge types (pre-registered)": "heldout_0001_both", "scan-order edges only": "heldout_0001_ring"}.items():
+        d = json.loads((ROOT / "runs" / f"{f}.json").read_text())["drives"][0]
+        row = f"| {label} | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
+        assert row in text, row

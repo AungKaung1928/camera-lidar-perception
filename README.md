@@ -68,7 +68,7 @@ Plus object-top edges (`--edges both`: a non-ground point more than 0.5 m closer
 | 0002 | 10.4 | -0.11 +- 0.09 | 0.11 +- 0.14 |
 | 0060 | 0.0 | 0.09 +- 0.03 | -2.30 +- 0.00 |
 
-(mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg). The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found.
+(mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg); a held-out drive below does not follow. The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found.
 
 Where does the parked-scene offset come from? Keeping only edge points closer than 15 m (`--max-range 15`, both edge types):
 
@@ -90,6 +90,15 @@ Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 
 | < 15 m, wrong spin | -0.12 +- 0.85 | -0.99 +- 0.57 |
 
 With all ranges, deskew moves yaw from -0.11 to 0.03 deg and the wrong spin doubles the yaw spread compared with clockwise (0.16 vs 0.08 deg), which fits a real but small effect. It does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
+
+Held-out test. Before downloading drive 2011_09_26_0001 (108 frames, 9.7 m/s, same calibration file) I wrote down the setting (both edge types, all ranges, no deskew) and the prediction: yaw within 0.2 deg and pitch within 0.3 deg of KITTI's calibration. The prediction failed:
+
+| held-out 0001 | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|
+| both edge types (pre-registered) | -0.85 +- 0.73 | -2.50 +- 0.00 |
+| scan-order edges only | 1.80 +- 0.91 | -2.47 +- 0.06 |
+
+Pitch sits at the -2.5 deg end of the search grid in every subset, so the score has no usable optimum on this drive. The object-top fix held on 2 of the 4 drives (0005, 0002) and failed on the held-out one. As built, the edge score detects a 1 deg error on drive 0005 (table at the top) but is not a reliable calibration estimator across scenes.
 
 ## Reproduce
 
@@ -121,7 +130,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
 - Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, constant speed and yaw rate over the sweep.
-- Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered.
+- Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered. The score fails on held-out drive 0001 (pitch at the grid limit).
 
 ## Data and licence
 

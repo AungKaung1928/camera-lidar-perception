@@ -1,0 +1,11 @@
+2011_09_26_drive_0001_sync {'start': 0, 'n_frames': 11, 'yaw_deg': -2.4, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 1, 'n_frames': 11, 'yaw_deg': -0.7, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 2, 'n_frames': 11, 'yaw_deg': 0.2, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 3, 'n_frames': 11, 'yaw_deg': -0.7, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 4, 'n_frames': 11, 'yaw_deg': -0.3, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 5, 'n_frames': 11, 'yaw_deg': -1.7, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 6, 'n_frames': 11, 'yaw_deg': -0.3, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 7, 'n_frames': 11, 'yaw_deg': -0.4, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 8, 'n_frames': 10, 'yaw_deg': -0.8, 'pitch_deg': -2.5}
+2011_09_26_drive_0001_sync {'start': 9, 'n_frames': 10, 'yaw_deg': -1.4, 'pitch_deg': -2.5}
+{'drive': '2011_09_26_drive_0001_sync', 'yaw_mean': -0.85, 'yaw_std': 0.734, 'pitch_mean': -2.5, 'pitch_std': 0.0}
