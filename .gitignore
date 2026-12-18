@@ -1,0 +1,6 @@
+data/kitti/
+runs/*.npz
+__pycache__/
+.pytest_cache/
+*.png
+!docs/*.png
