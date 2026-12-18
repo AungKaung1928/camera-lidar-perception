@@ -17,3 +17,34 @@ def test_edge_score_zero_on_edge_grows_off_edge():
     on = edge_score(np.array([[49.0, 10], [50.0, 60]]), d)
     off = edge_score(np.array([[30.0, 10], [70.0, 60]]), d)
     assert on <= 1.0 and off > 15
+
+
+def _ring(rng, elev_deg, az_deg):
+    e, a = np.deg2rad(elev_deg), np.deg2rad(np.asarray(az_deg, float))
+    return np.c_[rng * np.cos(e) * np.cos(a), rng * np.cos(e) * np.sin(a), rng * np.sin(e) * np.ones_like(a), np.zeros_like(a)]
+
+
+def test_ring_ids_from_azimuth_wrap():
+    from clp.edges import ring_ids
+    az = np.r_[np.arange(170, -180, -20.0)]
+    pts = np.r_[_ring(np.full(len(az), 10.0), 0, az), _ring(np.full(len(az), 10.0), 2, az)]
+    assert ring_ids(pts).tolist() == [0] * len(az) + [1] * len(az)
+
+
+def test_cross_ring_edge_marks_object_top():
+    from clp.edges import cross_ring_edge_mask
+    az = np.arange(170, -180, -0.25)
+    low = _ring(np.full(len(az), 5.0), 0, az)                 # all on a close object
+    top = np.full(len(az), 5.0)
+    top[:4] = 30.0                                            # above it: far wall for the first 4 azimuths
+    high = _ring(top, 2, az)
+    m = cross_ring_edge_mask(np.r_[low, high])
+    assert m[:4].all() and not m[4:len(az)].any() and not m[len(az):].any()
+
+
+def test_cross_ring_ignores_flat_ground():
+    from clp.edges import cross_ring_edge_mask
+    az = np.arange(170, -180, -0.25)
+    h = 1.73
+    rings = [_ring(np.full(len(az), h / np.sin(np.deg2rad(-e))), e, az) for e in (-8.0, -7.6, -7.2)]
+    assert not cross_ring_edge_mask(np.concatenate(rings)).any()

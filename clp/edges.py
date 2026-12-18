@@ -29,3 +29,42 @@ def edge_score(uv, dist_map):
     u = uv[:, 0].astype(int)
     v = uv[:, 1].astype(int)
     return float(dist_map[v, u].mean())
+
+
+def ring_ids(points):
+    """Laser ring index per point, from the azimuth wrap-arounds of the ring-by-ring storage."""
+    az = np.arctan2(points[:, 1], points[:, 0])
+    return np.r_[0, np.cumsum(np.abs(np.diff(az)) > np.pi)]
+
+
+def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4):
+    """Non-ground points closer than the nearest-azimuth point on the laser above or below
+    by > min_jump_m (neighbour within max_daz_deg).
+
+    These mark horizontal boundaries (object tops), which scan-order neighbours
+    (depth_edge_mask) cannot see. Ground points (z < ground_z in the Velodyne frame,
+    sensor 1.73 m above the road) are excluded: on a flat road the laser above always
+    hits farther away, which would mark every ground point.
+    """
+    ring = ring_ids(points)
+    r = np.linalg.norm(points[:, :3], axis=1)
+    az = np.arctan2(points[:, 1], points[:, 0])
+    ids = np.unique(ring)
+    elev = np.array([np.median(points[ring == i, 2] / np.maximum(r[ring == i], 1e-6)) for i in ids])
+    order = ids[np.argsort(elev)]
+    mask = np.zeros(len(points), bool)
+    sorted_az = {}
+    for i in order:
+        idx = np.flatnonzero(ring == i)
+        s = np.argsort(az[idx])
+        sorted_az[i] = (az[idx][s], idx[s])
+    for k, i in enumerate(order):
+        idx = np.flatnonzero(ring == i)
+        for j in (order[k - 1] if k > 0 else None, order[k + 1] if k + 1 < len(order) else None):
+            if j is None or len(sorted_az[j][0]) == 0:
+                continue
+            a, nb = sorted_az[j]
+            pos = np.clip(np.searchsorted(a, az[idx]), 0, len(a) - 1)
+            close = np.abs(a[pos] - az[idx]) < np.deg2rad(max_daz_deg)
+            mask[idx] |= close & ((r[nb[pos]] - r[idx]) > min_jump_m)
+    return mask & (points[:, 2] > ground_z)

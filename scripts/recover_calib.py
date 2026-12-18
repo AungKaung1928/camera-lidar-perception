@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from clp.edges import depth_edge_mask, edge_distance_map, edge_score
+from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, edge_score
 from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
 from clp.project import perturb, project
 
@@ -16,12 +16,16 @@ INJECT = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.5), (2.0, -1.0)]   # (yaw, pitch) deg
 GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
-def load(drive, step, start=0):
+def load(drive, step, start=0, edges="ring"):
+    """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers."""
     out = []
     for ip, vp in frame_paths(drive)[start::step]:
         img = read_image(ip)
         pts = read_velodyne(vp)
-        e = depth_edge_mask(pts) & (pts[:, 0] > 0.5)
+        e = depth_edge_mask(pts)
+        if edges == "both":
+            e |= cross_ring_edge_mask(pts)
+        e &= pts[:, 0] > 0.5
         out.append((pts[e], edge_distance_map(img), img.shape[1], img.shape[0]))
     return out
 

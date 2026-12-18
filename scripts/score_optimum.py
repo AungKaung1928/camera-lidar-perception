@@ -20,6 +20,7 @@ if __name__ == "__main__":
     ap.add_argument("--calib", required=True)
     ap.add_argument("--drives", nargs="+", required=True)
     ap.add_argument("--step", type=int, default=10)
+    ap.add_argument("--edges", choices=["ring", "both"], default="ring")
     ap.add_argument("--out", default="runs/score_optimum.json")
     a = ap.parse_args()
     P, R0, Tr = load_calib(a.calib)
@@ -27,7 +28,7 @@ if __name__ == "__main__":
     for d in a.drives:
         subs = []
         for start in range(a.step):
-            frames = load(d, a.step, start)
+            frames = load(d, a.step, start, a.edges)
             cy, cx = search(frames, P, R0, Tr)
             subs.append({"start": start, "n_frames": len(frames), "yaw_deg": float(cy), "pitch_deg": float(cx)})
             print(Path(d).name, subs[-1], flush=True)
@@ -38,4 +39,4 @@ if __name__ == "__main__":
                        "pitch_mean": round(float(p.mean()), 3), "pitch_std": round(float(p.std()), 3)})
         print({k: v for k, v in drives[-1].items() if k != "subsets"}, flush=True)
     Path(a.out).write_text(json.dumps({"grid_deg": [float(GRID[0]), float(GRID[-1]), 0.1],
-                                       "frame_step": a.step, "drives": drives}, indent=1) + "\n")
+                                       "frame_step": a.step, "edges": a.edges, "drives": drives}, indent=1) + "\n")
