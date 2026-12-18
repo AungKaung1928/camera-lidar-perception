@@ -16,9 +16,9 @@ INJECT = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.5), (2.0, -1.0)]   # (yaw, pitch) deg
 GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
-def load(drive, step):
+def load(drive, step, start=0):
     out = []
-    for ip, vp in frame_paths(drive)[::step]:
+    for ip, vp in frame_paths(drive)[start::step]:
         img = read_image(ip)
         pts = read_velodyne(vp)
         e = depth_edge_mask(pts) & (pts[:, 0] > 0.5)
