@@ -64,7 +64,7 @@ PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync 
 PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s
 ```
 
-The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`.
+The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (no seeds, every frame or a fixed frame stride), so reruns give the same numbers.
 
 ## Code
 
