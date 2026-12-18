@@ -50,13 +50,23 @@ Far objects are smaller in the image, so the same angular error pushes a larger 
 
 Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch. Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
 
+Scan-order edges only (the score used above):
+
 | drive | speed (m/s) | yaw optimum (deg) | pitch optimum (deg) |
 |---|---|---|---|
 | 0005 | 4.5 | -0.11 +- 0.03 | -0.93 +- 0.12 |
 | 0002 | 10.4 | 0.40 +- 0.60 | -1.18 +- 0.21 |
 | 0060 | 0.0 | 0.10 +- 0.00 | -2.30 +- 0.00 |
 
-(mean +- std over subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) One calibration, three different pitch optima: the offset follows the scene, so it is a bias of the edge score, not a measured error in KITTI's calibration. Pitch is always negative but its size is not a calibration estimate. Yaw is stable on the slow drive and scatters at 10 m/s; LiDAR motion distortion during the 0.1 s sweep is one candidate, not tested. About 70 s on one CPU thread.
+Plus object-top edges (`--edges both`: a non-ground point more than 0.5 m closer than the nearest point on the laser above or below it):
+
+| drive (both) | speed (m/s) | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|---|
+| 0005 | 4.5 | -0.11 +- 0.03 | -0.27 +- 0.10 |
+| 0002 | 10.4 | -0.11 +- 0.09 | 0.11 +- 0.14 |
+| 0060 | 0.0 | 0.09 +- 0.03 | -2.30 +- 0.00 |
+
+(mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg). The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found. About 70 s on one CPU thread.
 
 ## Reproduce
 
@@ -70,7 +80,7 @@ PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_000
 PYTHONPATH=. python scripts/plot_sensitivity.py
 PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
 PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s
-PYTHONPATH=. python scripts/score_optimum.py --calib $K --drives $K/2011_09_26_drive_0005_sync $K/2011_09_26_drive_0002_sync $K/2011_09_26_drive_0060_sync  # ~2 min, drives 0002 and 0060 need their own download
+PYTHONPATH=. python scripts/score_optimum.py --calib $K --drives $K/2011_09_26_drive_0005_sync $K/2011_09_26_drive_0002_sync $K/2011_09_26_drive_0060_sync  # ~2 min (5 min with --edges both --out runs/score_optimum_both.json); drives 0002 and 0060 need their own download
 ```
 
 The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (no seeds, every frame or a fixed frame stride), so reruns give the same numbers.
