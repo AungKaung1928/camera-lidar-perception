@@ -45,9 +45,11 @@ if __name__ == "__main__":
     ap.add_argument("--drive", required=True)
     ap.add_argument("--calib", required=True)
     ap.add_argument("--step", type=int, default=10)
+    ap.add_argument("--edges", choices=["ring", "both"], default="ring")
+    ap.add_argument("--out", default="runs/recover_calib.json")
     a = ap.parse_args()
     P, R0, Tr = load_calib(a.calib)
-    frames = load(a.drive, a.step)
+    frames = load(a.drive, a.step, 0, a.edges)
     c0y, c0x = search(frames, P, R0, Tr)   # where the score optimum sits for KITTI's own calib
     rows = []
     for yaw, pitch in INJECT:
@@ -60,8 +62,8 @@ if __name__ == "__main__":
         rows[-1]["residual_vs_kitti_optimum_yaw_deg"] = round(float(yaw + cy - c0y), 2)
         rows[-1]["residual_vs_kitti_optimum_pitch_deg"] = round(float(pitch + cx - c0x), 2)
         print(rows[-1], flush=True)
-    res = {"drive": Path(a.drive).name, "n_frames": len(frames), "frame_step": a.step,
+    res = {"drive": Path(a.drive).name, "n_frames": len(frames), "frame_step": a.step, "edges": a.edges,
            "grid_deg": [float(GRID[0]), float(GRID[-1]), 0.1],
            "kitti_calib_offset_found": {"yaw_deg": float(c0y), "pitch_deg": float(c0x)}, "results": rows}
     print(res["kitti_calib_offset_found"])
-    Path("runs/recover_calib.json").write_text(json.dumps(res, indent=1) + "\n")
+    Path(a.out).write_text(json.dumps(res, indent=1) + "\n")
