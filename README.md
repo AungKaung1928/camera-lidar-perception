@@ -41,14 +41,14 @@ Far objects are smaller in the image, so the same angular error pushes a larger 
 
 `scripts/recover_calib.py` injects a yaw/pitch error into the calibration, then grid-searches the correction (yaw x pitch, +-2.5 deg, 0.1 deg steps) that minimises the mean edge score over 16 frames (every 10th).
 
-| injected yaw, pitch (deg) | yaw error after search (deg) | pitch error after search (deg) |
-|---|---|---|
-| 1.0, 0.0 | -0.1 | -0.8 |
-| 0.0, 1.0 | -0.1 | -0.8 |
-| -0.7, 0.5 | -0.1 | -0.8 |
-| 2.0, -1.0 | -0.1 | -0.8 |
+| injected yaw, pitch (deg) | yaw error after search (deg) | pitch error after search (deg) | pitch error, with object-top edges (deg) |
+|---|---|---|---|
+| 1.0, 0.0 | -0.1 | -0.8 | -0.4 |
+| 0.0, 1.0 | -0.1 | -0.8 | -0.4 |
+| -0.7, 0.5 | -0.1 | -0.8 | -0.4 |
+| 2.0, -1.0 | -0.1 | -0.8 | -0.3 |
 
-Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch. Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
+Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch; with object-top edges added (last column, same 16 frames, yaw unchanged) it sits 0.3-0.4 deg off. Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
 
 Scan-order edges only (the score used above):
 
@@ -79,7 +79,7 @@ K=data/kitti/2011_09_26
 PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
 PYTHONPATH=. python scripts/plot_sensitivity.py
 PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
-PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s
+PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s; add --edges both --out runs/recover_calib_both.json for the last column
 PYTHONPATH=. python scripts/score_optimum.py --calib $K --drives $K/2011_09_26_drive_0005_sync $K/2011_09_26_drive_0002_sync $K/2011_09_26_drive_0060_sync  # ~2 min (5 min with --edges both --out runs/score_optimum_both.json); drives 0002 and 0060 need their own download
 ```
 

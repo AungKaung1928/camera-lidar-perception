@@ -38,11 +38,14 @@ def test_readme_box_table_matches_json():
 
 def test_readme_recovery_table_matches_json():
     res = json.loads((ROOT / "runs/recover_calib.json").read_text())["results"]
-    rows = re.findall(r"^\| (-?[\d.]+), (-?[\d.]+) \| (-?[\d.]+) \| (-?[\d.]+) \|$", (ROOT / "README.md").read_text(), re.M)
-    assert len(rows) == len(res) == 4
-    for (iy, ip, ry, rp), r in zip(rows, res):
-        assert (float(iy), float(ip)) == (r["inject_yaw_deg"], r["inject_pitch_deg"])
-        assert (float(ry), float(rp)) == (r["residual_yaw_deg"], r["residual_pitch_deg"])
+    both = json.loads((ROOT / "runs/recover_calib_both.json").read_text())["results"]
+    rows = re.findall(r"^\| (-?[\d.]+), (-?[\d.]+) \| (-?[\d.]+) \| (-?[\d.]+) \| (-?[\d.]+) \|$",
+                      (ROOT / "README.md").read_text(), re.M)
+    assert len(rows) == len(res) == len(both) == 4
+    for (iy, ip, ry, rp, rpb), r, rb in zip(rows, res, both):
+        assert (float(iy), float(ip)) == (r["inject_yaw_deg"], r["inject_pitch_deg"]) == (rb["inject_yaw_deg"], rb["inject_pitch_deg"])
+        assert (float(ry), float(rp), float(rpb)) == (r["residual_yaw_deg"], r["residual_pitch_deg"], rb["residual_pitch_deg"])
+        assert rb["residual_yaw_deg"] == r["residual_yaw_deg"]
 
 
 def _check_optimum_table(json_name, label):
