@@ -2,6 +2,11 @@
 
 How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can the data itself show the error without labels? Measured on real KITTI raw data (drive 2011_09_26_0005, all 154 frames, Velodyne HDL-64E into rectified camera 2).
 
+In short:
+- 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.5 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
+- With 1 deg of yaw error, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (2 deg: 58.9 %).
+- A label-free edge check flags 1 deg of yaw in every frame of drive 0005. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; both pre-registered held-out drives fail in pitch.
+
 ![calibration sensitivity](docs/calib_sensitivity.png)
 
 ## Result

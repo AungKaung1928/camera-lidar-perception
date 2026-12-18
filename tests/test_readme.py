@@ -99,3 +99,9 @@ def test_readme_ground_share_matches_json():
     g = json.loads((ROOT / "runs/ground_share.json").read_text())["drives"]
     got = ", ".join(f'{k[17:21]}: {v["share_mean"]:.2f}' for k, v in g.items())
     assert f"({got}; every 20th frame" in text
+
+
+def test_readme_summary_rotation_range_matches_json():
+    res = json.loads((ROOT / "runs/calib_sensitivity.json").read_text())["results"]
+    d = [v for r in res if r["rot_deg"] == 1.0 and r["name"] in ("yaw", "pitch") for v in r["disp_px_mean_by_depth"]]
+    assert f"moves projected LiDAR points {min(d):.1f}-{max(d):.1f} px at every depth" in (ROOT / "README.md").read_text()
