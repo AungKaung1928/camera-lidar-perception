@@ -55,6 +55,8 @@ Far objects are smaller in the image, so the same angular error pushes a larger 
 
 Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch; with object-top edges added (last column, same 16 frames, yaw unchanged) it sits 0.3-0.4 deg off. About 70 s on one CPU thread.
 
+### Is the pitch offset KITTI's error or the score's?
+
 Is that offset KITTI's error or the score's? `scripts/score_optimum.py` finds the score optimum on 10 disjoint frame subsets of three drives that share one calibration file:
 
 Scan-order edges only (the score used above):
@@ -95,6 +97,8 @@ Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 
 | < 15 m, wrong spin | -0.12 +- 0.85 | -0.99 +- 0.57 |
 
 With all ranges, deskew moves yaw from -0.11 to 0.03 deg and the wrong spin doubles the yaw spread compared with clockwise (0.16 vs 0.08 deg), which fits a real but small effect. It does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
+
+### Held-out drives
 
 Held-out test. Before downloading drive 2011_09_26_0001 (108 frames, 9.7 m/s, same calibration file) I wrote down the setting (both edge types, all ranges, no deskew) and the prediction: yaw within 0.2 deg and pitch within 0.3 deg of KITTI's calibration. The prediction failed:
 
@@ -150,8 +154,10 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 
 - `clp/project.py`: u ~ P_rect_02 · R_rect_00 · Tr_velo_to_cam · X, drops points behind the camera or outside the image; `perturb` left-multiplies an error in the camera frame.
 - `clp/tracklets.py`: tracklet XML reader, point-in-3D-box, box corners.
-- `clp/edges.py`: LiDAR depth-edge mask, Canny distance map, edge score (after Levinson and Thrun, RSS 2013).
-- `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image.
+- `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
+- `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
+- `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic.
+- `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, and every README table checked against its JSON.
 
 ## Limits
 
