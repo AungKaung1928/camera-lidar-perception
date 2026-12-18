@@ -34,3 +34,12 @@ def test_readme_box_table_matches_json():
     none_far = next(r for r in res["results"] if r["kind"] == "none" and r["range_m"][0] == 20)
     pitch_far = next(r for r in res["results"] if r["name"] == "pitch" and r["rot_deg"] == 1.0 and r["range_m"][0] == 20)
     assert f'{none_far["depth_err_median_m"]:.2f} m off' in text and f'{pitch_far["depth_err_median_m"]:.2f} m off' in text
+
+
+def test_readme_recovery_table_matches_json():
+    res = json.loads((ROOT / "runs/recover_calib.json").read_text())["results"]
+    rows = re.findall(r"^\| (-?[\d.]+), (-?[\d.]+) \| (-?[\d.]+) \| (-?[\d.]+) \|$", (ROOT / "README.md").read_text(), re.M)
+    assert len(rows) == len(res) == 4
+    for (iy, ip, ry, rp), r in zip(rows, res):
+        assert (float(iy), float(ip)) == (r["inject_yaw_deg"], r["inject_pitch_deg"])
+        assert (float(ry), float(rp)) == (r["residual_yaw_deg"], r["residual_pitch_deg"])

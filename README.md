@@ -37,6 +37,19 @@ What it says:
 
 Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % of a far object's points fall outside. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at 1 deg of pitch, because points slide onto the road or the background. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (15 objects), so read them as 15 objects, not 668 samples.
 
+## Recovering the error without labels
+
+`scripts/recover_calib.py` injects a yaw/pitch error into the calibration, then grid-searches the correction (yaw x pitch, +-2.5 deg, 0.1 deg steps) that minimises the mean edge score over 16 frames (every 10th).
+
+| injected yaw, pitch (deg) | yaw error after search (deg) | pitch error after search (deg) |
+|---|---|---|
+| 1.0, 0.0 | -0.1 | -0.8 |
+| 0.0, 1.0 | -0.1 | -0.8 |
+| -0.7, 0.5 | -0.1 | -0.8 |
+| 2.0, -1.0 | -0.1 | -0.8 |
+
+Errors are against KITTI's calibration. Yaw comes back to within 0.1 deg (one grid step) every time. Pitch always lands on the same point, 0.8 deg from KITTI's value, and the search on KITTI's own calibration finds that same point. So the search undoes the injected error exactly, but the edge score's optimum sits 0.8 deg off in pitch. Whether that is a bias of the score (its edges are mostly vertical, see above) or an error in KITTI's calibration is not settled by this data. About 70 s on one CPU thread.
+
 ## Reproduce
 
 ```bash
@@ -48,6 +61,7 @@ K=data/kitti/2011_09_26
 PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
 PYTHONPATH=. python scripts/plot_sensitivity.py
 PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
+PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s
 ```
 
 The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`.
@@ -65,7 +79,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
 - Synced and rectified data, camera 2 only, no motion compensation of the LiDAR sweep.
-- The edge score only detects error here. Recovering the calibration by minimising it is not done yet.
+- Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered.
 
 ## Data and licence
 
