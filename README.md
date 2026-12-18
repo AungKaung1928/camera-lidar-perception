@@ -70,6 +70,27 @@ Plus object-top edges (`--edges both`: a non-ground point more than 0.5 m closer
 
 (mean +- std over 10 disjoint frame subsets; 0060 is a parked car, so its subsets are one scene and its std says nothing.) With scan-order edges alone, one calibration gives three different pitch optima, so that offset is a bias of the score, not a KITTI calibration error. Adding horizontal edges moves the two driving sequences to within 0.3 deg of KITTI's pitch and makes yaw agree across them (-0.11 deg). The parked scene stays at -2.3 deg pitch with either score; one static view, cause not found.
 
+Where does the parked-scene offset come from? Keeping only edge points closer than 15 m (`--max-range 15`, both edge types):
+
+| drive (both, < 15 m) | speed (m/s) | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|---|
+| 0005 | 4.5 | -0.19 +- 0.05 | 0.07 +- 0.05 |
+| 0002 | 10.4 | 0.01 +- 0.84 | -0.97 +- 0.48 |
+| 0060 | 0.0 | 0.00 +- 0.00 | -0.20 +- 0.00 |
+
+Near points alone put the parked scene and drive 0005 within 0.2 deg of KITTI's calibration, so in those scenes the far edge points (hedges, trees) caused the offset. On the fast drive 0002 near-only is worse: it scatters by 0.5-0.8 deg between subsets. That drive is not short of near edge points (316 per frame on average vs 198 in 0060).
+
+Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the camera trigger time using the OXTS speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
+
+| deskew on 0002 | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|
+| all ranges, clockwise | 0.03 +- 0.08 | 0.12 +- 0.13 |
+| all ranges, wrong spin | -0.16 +- 0.16 | 0.05 +- 0.14 |
+| < 15 m, clockwise | 0.18 +- 0.83 | -0.95 +- 0.51 |
+| < 15 m, wrong spin | -0.12 +- 0.85 | -0.99 +- 0.57 |
+
+With all ranges, deskew moves yaw from -0.11 to 0.03 deg and the wrong spin doubles the yaw spread compared with clockwise (0.16 vs 0.08 deg), which fits a real but small effect. It does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
+
 ## Reproduce
 
 ```bash
@@ -99,7 +120,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - Sensitivity and object numbers come from one drive (residential, 154 frames); the score-optimum check adds drives 0002 and 0060. Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
-- Synced and rectified data, camera 2 only, no motion compensation of the LiDAR sweep.
+- Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, constant speed and yaw rate over the sweep.
 - Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered.
 
 ## Data and licence

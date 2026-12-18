@@ -64,3 +64,14 @@ def _check_optimum_table(json_name, label):
 def test_readme_optimum_tables_match_json():
     _check_optimum_table("score_optimum.json", "drive")
     _check_optimum_table("score_optimum_both.json", "drive (both)")
+    _check_optimum_table("score_optimum_both_near15.json", "drive (both, < 15 m)")
+
+
+def test_readme_deskew_table_matches_json():
+    text = (ROOT / "README.md").read_text()
+    names = {"all ranges, clockwise": "deskew_0002_both_spin1", "all ranges, wrong spin": "deskew_0002_both_spin-1",
+             "< 15 m, clockwise": "deskew_0002_both_near15_spin1", "< 15 m, wrong spin": "deskew_0002_both_near15_spin-1"}
+    for label, f in names.items():
+        d = json.loads((ROOT / "runs" / f"{f}.json").read_text())["drives"][0]
+        row = f"| {label} | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
+        assert row in text, row
