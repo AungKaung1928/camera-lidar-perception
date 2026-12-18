@@ -43,3 +43,13 @@ def test_readme_recovery_table_matches_json():
     for (iy, ip, ry, rp), r in zip(rows, res):
         assert (float(iy), float(ip)) == (r["inject_yaw_deg"], r["inject_pitch_deg"])
         assert (float(ry), float(rp)) == (r["residual_yaw_deg"], r["residual_pitch_deg"])
+
+
+def test_readme_optimum_table_matches_json():
+    res = {re.search(r"drive_(\d{4})", d["drive"]).group(1): d for d in json.loads((ROOT / "runs/score_optimum.json").read_text())["drives"]}
+    rows = re.findall(r"^\| (\d{4}) \| [\d.]+ \| (-?[\d.]+) \+- ([\d.]+) \| (-?[\d.]+) \+- ([\d.]+) \|$",
+                      (ROOT / "README.md").read_text(), re.M)
+    assert sorted(r[0] for r in rows) == sorted(res)
+    for d, ym, ys, pm, ps in rows:
+        r = res[d]
+        assert [f'{r[k]:.2f}' for k in ("yaw_mean", "yaw_std", "pitch_mean", "pitch_std")] == [ym, ys, pm, ps]
