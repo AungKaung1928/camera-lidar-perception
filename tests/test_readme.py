@@ -65,6 +65,7 @@ def test_readme_optimum_tables_match_json():
     _check_optimum_table("score_optimum.json", "drive")
     _check_optimum_table("score_optimum_both.json", "drive (both)")
     _check_optimum_table("score_optimum_both_near15.json", "drive (both, < 15 m)")
+    _check_optimum_table("score_optimum_oriented.json", "drive (oriented)")
 
 
 def test_readme_deskew_table_matches_json():
@@ -105,3 +106,9 @@ def test_readme_summary_rotation_range_matches_json():
     res = json.loads((ROOT / "runs/calib_sensitivity.json").read_text())["results"]
     d = [v for r in res if r["rot_deg"] == 1.0 and r["name"] in ("yaw", "pitch") for v in r["disp_px_mean_by_depth"]]
     assert f"moves projected LiDAR points {min(d):.1f}-{max(d):.1f} px at every depth" in (ROOT / "README.md").read_text()
+
+
+def test_readme_heldout_0013_matches_json():
+    d = json.loads((ROOT / "runs/heldout_0013_oriented.json").read_text())["drives"][0]
+    row = f"| 0013 | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
+    assert row in (ROOT / "README.md").read_text()

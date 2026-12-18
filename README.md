@@ -5,7 +5,7 @@ How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can 
 In short:
 - 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.5 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
 - With 1 deg of yaw error, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (2 deg: 58.9 %).
-- A label-free edge check flags 1 deg of yaw in every frame of drive 0005. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; both pre-registered held-out drives fail in pitch.
+- A label-free edge check flags 1 deg of yaw in every frame of drive 0005. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
 
 ![calibration sensitivity](docs/calib_sensitivity.png)
 
@@ -108,6 +108,25 @@ Pitch sits at the -2.5 deg end of the search grid in every subset, so the score 
 
 Why 0001 fails: in its first frame, edge points sit at the right calibration (overlay checked by eye), but most of them lie on the gravel and grass of a tram track beside the road, and moving them down onto the textured gravel lowers the score. The share of edge points within 0.3 m of a RANSAC ground plane follows the failures (0005: 0.14, 0060: 0.29, 0002: 0.34, 0001: 0.66; every 20th frame, `scripts/ground_share.py`). Removing those points (`--min-height 0.3`) made things worse, not better (pitch on 0060 -2.50, on 0001 -2.49, yaw on 0002 -1.59 +- 1.07 deg; `runs/score_optimum_both_ground03.json`), so ground texture is part of the story but dropping the ground is not the fix.
 
+
+Last idea, orientation-aware matching (`--edges oriented`): scan-order LiDAR edges mark vertical boundaries, so they are scored only against vertical image edges; object-top edges only against horizontal ones. On the five drives above:
+
+| drive (oriented) | speed (m/s) | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|---|
+| 0005 | 4.5 | -0.11 +- 0.03 | -0.17 +- 0.05 |
+| 0002 | 10.4 | -0.10 +- 0.08 | 0.24 +- 0.11 |
+| 0060 | 0.0 | -0.11 +- 0.03 | -2.08 +- 0.12 |
+| 0001 | 9.7 | -0.75 +- 0.69 | -2.07 +- 0.75 |
+| 0017 | 0.0 | 0.00 +- 0.00 | -0.54 +- 0.68 |
+
+Compared with both edge types, pitch moves toward KITTI on four drives (worse on 0002: 0.11 to 0.24 deg) but still misses by about 2 deg on 0060 and 0001. Pre-registered on a fresh drive, 0013 (144 frames, 11.7 m/s), with the same prediction as before:
+
+| held-out 0013 (oriented, pre-registered) | yaw optimum (deg) | pitch optimum (deg) |
+|---|---|---|
+| 0013 | -0.04 +- 0.07 | 2.28 +- 0.13 |
+
+Yaw passes; pitch fails, this time by +2.3 deg. Three held-out drives, three pitch failures.
+
 As built, the edge score detects a 1 deg error on drive 0005 (table at the top) and estimates yaw on most drives, but it is not a reliable pitch estimator across scenes.
 
 ## Reproduce
@@ -140,7 +159,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
 - Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, constant speed and yaw rate over the sweep.
-- Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered. The score fails on held-out drive 0001 (pitch at the grid limit).
+- Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered. Pitch fails on all three held-out drives (0001, 0017, 0013).
 
 ## Data and licence
 
