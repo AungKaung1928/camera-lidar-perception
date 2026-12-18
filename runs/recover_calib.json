@@ -2,6 +2,7 @@
  "drive": "2011_09_26_drive_0005_sync",
  "n_frames": 16,
  "frame_step": 10,
+ "edges": "ring",
  "grid_deg": [
   -2.5,
   2.5,
