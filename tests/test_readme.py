@@ -79,7 +79,23 @@ def test_readme_deskew_table_matches_json():
 
 def test_readme_heldout_table_matches_json():
     text = (ROOT / "README.md").read_text()
-    for label, f in {"both edge types (pre-registered)": "heldout_0001_both", "scan-order edges only": "heldout_0001_ring"}.items():
+    for label, f in {"0001, both edge types (pre-registered)": "heldout_0001_both", "0001, scan-order edges only": "heldout_0001_ring",
+                     "0017, both edge types (pre-registered, parked car)": "heldout_0017_both"}.items():
         d = json.loads((ROOT / "runs" / f"{f}.json").read_text())["drives"][0]
         row = f"| {label} | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
         assert row in text, row
+
+
+def test_readme_ground_removal_numbers_match_json():
+    text = (ROOT / "README.md").read_text()
+    g = {re.search(r"drive_(\d{4})", d["drive"]).group(1): d
+         for d in json.loads((ROOT / "runs/score_optimum_both_ground03.json").read_text())["drives"]}
+    assert f'pitch on 0060 {g["0060"]["pitch_mean"]:.2f}, on 0001 {g["0001"]["pitch_mean"]:.2f}' in text
+    assert f'yaw on 0002 {g["0002"]["yaw_mean"]:.2f} +- {g["0002"]["yaw_std"]:.2f}' in text
+
+
+def test_readme_ground_share_matches_json():
+    text = (ROOT / "README.md").read_text()
+    g = json.loads((ROOT / "runs/ground_share.json").read_text())["drives"]
+    got = ", ".join(f'{k[17:21]}: {v["share_mean"]:.2f}' for k, v in g.items())
+    assert f"({got}; every 20th frame" in text

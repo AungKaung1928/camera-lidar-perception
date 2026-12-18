@@ -10,7 +10,8 @@ KITTI raw, CC BY-NC-SA 3.0, not in this repo. `scripts/download_kitti.sh` fetche
 | 2011_09_26_drive_0002_sync.zip | 319776816 | ebba5c778893e0d564c261699bcbf10093722df5a3c7e69ab7b7ddaa7637893d |
 | 2011_09_26_drive_0060_sync.zip | 298725765 | ec2c400397df24cf6c6d26d0b4e3bbe17793f509d8e0aad775e20601f90455e9 |
 | 2011_09_26_drive_0001_sync.zip | 458643963 | 7827a821ddc0a973bdf66de3a005a8825bd37c304aa9750f3c018f80d5b18458 |
+| 2011_09_26_drive_0017_sync.zip | 469598656 | 792f24729601cf317c473f36b82d61307352bdbaef330f9941b51f9e3b5a65e8 |
 
-Drives 0002, 0060 and 0001 (77, 78 and 108 frames) are used only by scripts/score_optimum.py and are not fetched by download_kitti.sh.
+Drives 0002, 0060, 0001 and 0017 (77, 78, 108 and 114 frames) are used only by scripts/score_optimum.py and are not fetched by download_kitti.sh.
 
 Drive 0005 sync: 154 image_02 frames, 154 Velodyne scans.

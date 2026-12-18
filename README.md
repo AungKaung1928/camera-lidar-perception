@@ -93,12 +93,17 @@ With all ranges, deskew moves yaw from -0.11 to 0.03 deg and the wrong spin doub
 
 Held-out test. Before downloading drive 2011_09_26_0001 (108 frames, 9.7 m/s, same calibration file) I wrote down the setting (both edge types, all ranges, no deskew) and the prediction: yaw within 0.2 deg and pitch within 0.3 deg of KITTI's calibration. The prediction failed:
 
-| held-out 0001 | yaw optimum (deg) | pitch optimum (deg) |
+| held-out drive | yaw optimum (deg) | pitch optimum (deg) |
 |---|---|---|
-| both edge types (pre-registered) | -0.85 +- 0.73 | -2.50 +- 0.00 |
-| scan-order edges only | 1.80 +- 0.91 | -2.47 +- 0.06 |
+| 0001, both edge types (pre-registered) | -0.85 +- 0.73 | -2.50 +- 0.00 |
+| 0001, scan-order edges only | 1.80 +- 0.91 | -2.47 +- 0.06 |
+| 0017, both edge types (pre-registered, parked car) | 0.10 +- 0.00 | -1.90 +- 0.00 |
 
-Pitch sits at the -2.5 deg end of the search grid in every subset, so the score has no usable optimum on this drive. The object-top fix held on 2 of the 4 drives (0005, 0002) and failed on the held-out one. As built, the edge score detects a 1 deg error on drive 0005 (table at the top) but is not a reliable calibration estimator across scenes.
+Pitch sits at the -2.5 deg end of the search grid in every subset, so the score has no usable optimum on this drive. The object-top fix held on 2 of the 4 drives (0005, 0002) and failed on the held-out one. A second held-out drive, 0017 (a parked car, so one scene), fails the same way in pitch (-1.90 deg) while yaw lands at 0.10 deg. Over all five drives with both edge types, yaw is within 0.11 deg of KITTI's calibration on four, pitch within 0.3 deg on two.
+
+Why 0001 fails: in its first frame, edge points sit at the right calibration (overlay checked by eye), but most of them lie on the gravel and grass of a tram track beside the road, and moving them down onto the textured gravel lowers the score. The share of edge points within 0.3 m of a RANSAC ground plane follows the failures (0005: 0.14, 0060: 0.29, 0002: 0.34, 0001: 0.66; every 20th frame, `scripts/ground_share.py`). Removing those points (`--min-height 0.3`) made things worse, not better (pitch on 0060 -2.50, on 0001 -2.49, yaw on 0002 -1.59 +- 1.07 deg; `runs/score_optimum_both_ground03.json`), so ground texture is part of the story but dropping the ground is not the fix.
+
+As built, the edge score detects a 1 deg error on drive 0005 (table at the top) and estimates yaw on most drives, but it is not a reliable pitch estimator across scenes.
 
 ## Reproduce
 
