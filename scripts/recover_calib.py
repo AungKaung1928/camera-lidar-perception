@@ -16,8 +16,9 @@ INJECT = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.5), (2.0, -1.0)]   # (yaw, pitch) deg
 GRID = np.round(np.arange(-2.5, 2.51, 0.1), 2)
 
 
-def load(drive, step, start=0, edges="ring"):
-    """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers."""
+def load(drive, step, start=0, edges="ring", max_range=None):
+    """edges: 'ring' = scan-order jumps only; 'both' = plus jumps between adjacent lasers.
+    max_range: keep only edge points closer than this (m); None = all."""
     out = []
     for ip, vp in frame_paths(drive)[start::step]:
         img = read_image(ip)
@@ -26,6 +27,8 @@ def load(drive, step, start=0, edges="ring"):
         if edges == "both":
             e |= cross_ring_edge_mask(pts)
         e &= pts[:, 0] > 0.5
+        if max_range is not None:
+            e &= np.linalg.norm(pts[:, :3], axis=1) < max_range
         out.append((pts[e], edge_distance_map(img), img.shape[1], img.shape[0]))
     return out
 
