@@ -1,6 +1,6 @@
 # Data manifest
 
-KITTI raw, CC BY-NC-SA 3.0, not in this repo. `scripts/download_kitti.sh` fetches and checks:
+KITTI raw, CC BY-NC-SA 3.0, not in this repo. `scripts/download_kitti.sh` holds the same table and checks every file it fetches (`tests/test_download.py` compares the two):
 
 | file | bytes | sha256 |
 |---|---|---|
@@ -13,6 +13,6 @@ KITTI raw, CC BY-NC-SA 3.0, not in this repo. `scripts/download_kitti.sh` fetche
 | 2011_09_26_drive_0017_sync.zip | 469598656 | 792f24729601cf317c473f36b82d61307352bdbaef330f9941b51f9e3b5a65e8 |
 | 2011_09_26_drive_0013_sync.zip | 630044598 | d95ebbda58ab7c4fc096a6393f557ff88455999d91dda2952c7296e6cb3c9faa |
 
-Drives 0002, 0060, 0001, 0017 and 0013 (77, 78, 108, 114 and 144 frames) are used only by scripts/score_optimum.py and are not fetched by download_kitti.sh.
+Drives 0002, 0060, 0001, 0017 and 0013 (77, 78, 108, 114 and 144 frames) are used only by scripts/score_optimum.py and scripts/ground_share.py. They are fetched on request: `scripts/download_kitti.sh data/kitti 0002 0060 0001 0017 0013`; the default is drive 0005 only.
 
 Drive 0005 sync: 154 image_02 frames, 154 Velodyne scans.
