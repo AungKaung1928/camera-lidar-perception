@@ -1,6 +1,8 @@
 {
  "drive": "2011_09_26_drive_0005_sync",
  "n_instances": 668,
+ "n_objects": 14,
+ "n_tracklets_in_file": 15,
  "instances_by_type": {
   "Car": 211,
   "Cyclist": 154,

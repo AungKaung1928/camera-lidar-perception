@@ -32,7 +32,7 @@ def run(drive, calib):
     for f, (_, vp) in enumerate(pairs):
         pts = read_velodyne(vp)
         pts = pts[pts[:, 0] > 0.5]
-        for typ, bh, bw, bl, tx, ty, tz, rz in boxes_at(tr, f):
+        for obj, (typ, bh, bw, bl, tx, ty, tz, rz) in ((i, x) for i, t in enumerate(tr) for x in boxes_at([t], f)):
             inside = in_box(pts, bh, bw, bl, tx, ty, tz, rz)
             cn = np.c_[corners(bh, bw, bl, tx, ty, tz, rz), np.zeros(8)]
             uvc, _, kc = project(cn, P, R0, Tr, 1e9, 1e9)
@@ -53,7 +53,7 @@ def run(drive, calib):
                 own = inside[k]
                 hit = (inb & own).sum() / max(own.sum(), 1)
                 derr = abs(np.median(z[inb]) - z_true) if inb.any() else np.nan
-                recs[c].append((typ, z_true, hit, derr))
+                recs[c].append((typ, z_true, hit, derr, obj))
     rows = []
     for c, (kind, ax, rd, tm) in enumerate(CFGS):
         r = recs[c]
@@ -69,6 +69,7 @@ def run(drive, calib):
                          "depth_err_p90_m": round(float(np.nanpercentile(de, 90)), 3)})
     types = sorted({x[0] for x in recs[0]})
     return {"drive": Path(drive).name, "n_instances": len(recs[0]),
+            "n_objects": len({x[4] for x in recs[0]}), "n_tracklets_in_file": len(tr),
             "instances_by_type": {t: sum(x[0] == t for x in recs[0]) for t in types},
             "min_lidar_points": MIN_PTS, "results": rows}
 
