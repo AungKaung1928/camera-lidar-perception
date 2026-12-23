@@ -31,3 +31,11 @@ def test_wrong_spin_makes_it_worse():
 def test_zero_motion_is_identity():
     p = np.random.default_rng(0).normal(size=(50, 4))
     assert np.allclose(deskew(p, 0, 0, 0), p)
+
+
+def test_read_oxts_motion_picks_vf_vl_wz(tmp_path):
+    from clp.deskew import read_oxts_motion
+    # KITTI OXTS line: lat lon alt roll pitch yaw vn ve vf vl vu ax ay az af al au wx wy wz ... (30 fields)
+    vals = np.arange(30, dtype=float)
+    (tmp_path / "0000000000.txt").write_text(" ".join(map(str, vals)) + "\n")
+    assert read_oxts_motion(tmp_path / "0000000000.txt") == (8.0, 9.0, 19.0)

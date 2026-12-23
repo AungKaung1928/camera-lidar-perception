@@ -1,0 +1,7 @@
+command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/drive_stats.py --calib $K --drives $(D 0005 0002 0060 0001 0017 0013)   (2026-12-23, ThinkPad WSL2 CPU, 2 threads, on battery, load average 4.6, wall 43 s)
+2011_09_26_drive_0005_sync {'n_frames': 154, 'speed_mean_mps': 4.519, 'near_edge_points_in_image_mean': 757.9, 'near_edge_points_in_image_mean_every_10th_frame': 778.9}
+2011_09_26_drive_0002_sync {'n_frames': 77, 'speed_mean_mps': 10.423, 'near_edge_points_in_image_mean': 263.1, 'near_edge_points_in_image_mean_every_10th_frame': 316.5}
+2011_09_26_drive_0060_sync {'n_frames': 78, 'speed_mean_mps': 0.008, 'near_edge_points_in_image_mean': 186.1, 'near_edge_points_in_image_mean_every_10th_frame': 198.2}
+2011_09_26_drive_0001_sync {'n_frames': 108, 'speed_mean_mps': 9.734, 'near_edge_points_in_image_mean': 210.0, 'near_edge_points_in_image_mean_every_10th_frame': 193.7}
+2011_09_26_drive_0017_sync {'n_frames': 114, 'speed_mean_mps': 0.008, 'near_edge_points_in_image_mean': 244.7, 'near_edge_points_in_image_mean_every_10th_frame': 252.7}
+2011_09_26_drive_0013_sync {'n_frames': 144, 'speed_mean_mps': 11.664, 'near_edge_points_in_image_mean': 1413.1, 'near_edge_points_in_image_mean_every_10th_frame': 1475.9}
