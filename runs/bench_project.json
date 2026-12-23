@@ -8,15 +8,15 @@
   375
  ],
  "project_ms": {
-  "median": 3.87,
-  "p95": 7.898
+  "median": 1.768,
+  "p95": 2.068
  },
  "depth_edge_mask_ms": {
-  "median": 3.61,
-  "p95": 4.773
+  "median": 2.22,
+  "p95": 2.329
  },
  "project_peak_alloc_mb": 12.52,
  "process_max_rss_mb": 65.4,
  "threads_env": "2",
- "loadavg_1min": 7.46
+ "loadavg_1min": 2.19
 }

@@ -1,8 +1,8 @@
 """Latency and peak memory of project() and depth_edge_mask() per scan.
 
-With --drive/--calib: real KITTI scans. Without: a synthetic 64-ring scan of the same size
-(120,000 points, random ranges), which times the same array code but is not KITTI data.
-Writes runs/bench_project.json.
+With --drive/--calib: real KITTI scans, read one at a time (the file read is not timed).
+Without: a synthetic 64-ring scan of the same size (120,000 points, random ranges), which
+times the same array code but is not KITTI data. Writes runs/bench_project.json.
 """
 import argparse
 import json
@@ -31,23 +31,25 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--drive")
     ap.add_argument("--calib")
-    ap.add_argument("--reps", type=int, default=50, help="synthetic: timed repetitions; real: max frames")
+    ap.add_argument("--reps", type=int, default=50, help="synthetic: timed repetitions; real: first N frames")
     ap.add_argument("--out", default="runs/bench_project.json")
     a = ap.parse_args()
     if a.drive:
         P, R0, Tr = load_calib(a.calib)
-        scans = [read_velodyne(vp) for _, vp in frame_paths(a.drive)[:a.reps]]
-        source = Path(a.drive).name
+        paths = [vp for _, vp in frame_paths(a.drive)[:a.reps]]
+        get, n, source = (lambda i: read_velodyne(paths[i])), len(paths), Path(a.drive).name
     else:
         P = np.array([[721.5, 0, 609.6, 44.9], [0, 721.5, 172.9, 0.2], [0, 0, 1, 0.003]])
         R0, Tr = np.eye(4), np.eye(4)
         Tr[:3, :3] = [[0, -1, 0], [0, 0, -1], [1, 0, 0]]
         Tr[:3, 3] = [0.0, -0.08, -0.27]
-        scans = [synthetic_scan()] * a.reps
-        source = "synthetic 64 x 1875 scan"
-    project(scans[0], P, R0, Tr, 1242, 375)                      # warm-up
-    t_proj, t_edge, kept = [], [], []
-    for s in scans:
+        scan = synthetic_scan()
+        get, n, source = (lambda i: scan), a.reps, "synthetic 64 x 1875 scan"
+    first = get(0)
+    project(first, P, R0, Tr, 1242, 375)                         # warm-up
+    t_proj, t_edge, kept, size = [], [], [], []
+    for i in range(n):
+        s = get(i)
         t = time.perf_counter()
         _, _, k = project(s, P, R0, Tr, 1242, 375)
         t_proj.append(time.perf_counter() - t)
@@ -55,12 +57,13 @@ if __name__ == "__main__":
         depth_edge_mask(s)
         t_edge.append(time.perf_counter() - t)
         kept.append(int(k.sum()))
+        size.append(len(s))
     tracemalloc.start()
-    project(scans[0], P, R0, Tr, 1242, 375)
+    project(first, P, R0, Tr, 1242, 375)
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
     ms = lambda v, q: round(float(np.percentile(v, q)) * 1e3, 3)
-    res = {"source": source, "n_scans": len(scans), "points_per_scan_mean": int(np.mean([len(s) for s in scans])),
+    res = {"source": source, "n_scans": n, "points_per_scan_mean": int(np.mean(size)),
            "points_in_image_mean": int(np.mean(kept)), "image": [1242, 375],
            "project_ms": {"median": ms(t_proj, 50), "p95": ms(t_proj, 95)},
            "depth_edge_mask_ms": {"median": ms(t_edge, 50), "p95": ms(t_edge, 95)},

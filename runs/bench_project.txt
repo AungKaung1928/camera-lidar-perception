@@ -1,11 +1,28 @@
-command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py      (3 runs, 2026-12-23, wall 0.6-0.7 s each)
-hardware: ThinkPad WSL2 CPU, 2 threads, Python 3.10.12, numpy 2.2.6
-input: synthetic 64 x 1875 scan (120,000 points, random ranges), NOT KITTI data; 16,454 points land in the 1242 x 375 image
-caveat: other jobs were running (1-min load average 7.46), so the latencies are an upper bound, not a clean measurement
+Latency of project() and depth_edge_mask() per scan, peak memory. 2026-12-23.
+hardware: ThinkPad WSL2 CPU, 2 threads (OMP_NUM_THREADS=2), on battery, Python 3.10.12, numpy 2.2.6
+load: other jobs were running in both sessions (1-min load average below), so read the latencies as upper bounds
+
+A. real KITTI, drive 2011_09_26_0005, all 154 scans (121,732 points per scan on average, 19,664 land in the 1242 x 375 image)
+command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py --drive $K/2011_09_26_drive_0005_sync --calib $K --reps 154 --out runs/bench_project_0005.json
+load average 2.04, wall 0.8-0.9 s per run (file reads included in wall, not in the latencies)
 
 run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
-1    3.618 / 5.883               3.545 / 5.616                       12.52                     65.5
-2    4.642 / 16.061              3.717 / 7.947                       12.52                     65.4
-3    3.870 / 7.898               3.610 / 4.773                       12.52                     65.4
+1    1.948 / 4.892               2.293 / 2.858                       12.98                     65.3
+2    1.905 / 4.915               2.308 / 2.859                       12.98                     65.4
+3    1.913 / 4.260               2.291 / 2.668                       12.98                     65.3
+
+bench_project_0005.json holds run 3.
+
+B. synthetic 64 x 1875 scan (120,000 points, random ranges, NOT KITTI data; 16,454 points land in the image), 50 repetitions
+command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py
+load average 2.04-2.19, wall 0.3 s per run
+
+run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
+1    1.797 / 2.265               2.224 / 2.378                       12.52                     65.5
+2    1.850 / 2.803               2.240 / 2.789                       12.52                     65.5
+3    1.768 / 2.068               2.220 / 2.329                       12.52                     65.4
 
 bench_project.json holds run 3.
+
+Earlier session, same synthetic command at load average 7.46: project median 3.6-4.6 ms, p95 5.9-16.1 ms over 3 runs.
+The numbers move by about 2x with the load on this machine.

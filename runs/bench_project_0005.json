@@ -1,0 +1,22 @@
+{
+ "source": "2011_09_26_drive_0005_sync",
+ "n_scans": 154,
+ "points_per_scan_mean": 121732,
+ "points_in_image_mean": 19664,
+ "image": [
+  1242,
+  375
+ ],
+ "project_ms": {
+  "median": 1.913,
+  "p95": 4.26
+ },
+ "depth_edge_mask_ms": {
+  "median": 2.291,
+  "p95": 2.668
+ },
+ "project_peak_alloc_mb": 12.98,
+ "process_max_rss_mb": 65.3,
+ "threads_env": "2",
+ "loadavg_1min": 2.04
+}
