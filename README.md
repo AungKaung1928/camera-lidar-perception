@@ -5,7 +5,7 @@ How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can 
 In short:
 - 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.6 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
 - With 1 deg of yaw error of either sign, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (+2 deg: 58.9 %, -2 deg: 56.9 %). The worst 1 deg case is pitch at -1 deg: 76.3 %.
-- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
+- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. A repair chosen on this drive [failed on three others](#why--1-deg-of-pitch-is-missed). As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
 
 Correction (2026-12-23): until this date both sweeps injected positive errors only, and this README said the edge check flags 1 deg of yaw in every frame. That holds for +1 deg, not for -1 deg. Both signs are now in the run files; the positive rows did not change.
 
@@ -37,6 +37,41 @@ What it says:
 - The edge score reacts most to yaw: worse in 100 % of frames at +1 deg and 95 % at -1 deg. For x-translation it is 100 % at +10 cm and 89 % at -10 cm. Roll changes the score by less than 5 % at 1 deg, with either sign.
 - At these sizes, up-down errors are caught in one direction only. Points moved up (+1 deg of pitch, -10 cm of ty) make the score worse in 93 % and 92 % of frames; points moved down (-1 deg of pitch, +10 cm of ty) in 45 % and 49 %. The score's own pitch optimum on this drive is 0.8 deg off KITTI's on the negative side (recovery section below), so a negative pitch error moves toward it: the mean score falls from 6.13 px at the true calibration to 5.80 px at -1 deg. The table still shows a rise there because it averages the change per frame.
 - The depth edges come from jumps along a horizontal scan ring, so they mark mostly vertical object boundaries; a vertical shift slides many points along those boundaries instead of off them. That fits the smaller change for pitch than for yaw.
+
+## Why -1 deg of pitch is missed
+
+Added 2026-12-24 (`scripts/pitch_check.py diagnose`, `runs/pitch_diagnose.json`). It is not a sign or crop error: the signs are tested, and points that stay in the image at every pitch from -2 to +2 deg give the same curve. The score itself is biased on drive 0005:
+- 18 % of the edge points lie more than 10 px from any image edge. They have no match, but they make up 60 % of the score.
+- The pull comes from points more than 1.5 m above the ground (34 % of the points). At -1 deg they get 1.4 px closer to an image edge on average, at +1 deg 1.9 px farther. Lower points have their optimum at 0 deg.
+
+I tried one repair: add object-top edges and count no point as farther than 3 px. It was chosen on drive 0005, where it flags -1 deg of pitch in 97 % of the frames instead of 45 %. The decision rule was written down before the other drives were scored ([docs/PITCH_PLAN.md](docs/PITCH_PLAN.md)). **It failed**, so the check above is unchanged. Share of frames flagged (%), mean of the three moving drives 0001, 0002 and 0013:
+
+| error | today | object tops + 3 px cap | change (95 % interval) |
+|---|---|---|---|
+| yaw +1 deg | 84 | 88 | +4 (-5 to +13) |
+| yaw -1 deg | 90 | 90 | -0 (-5 to +4) |
+| pitch +1 deg | 84 | 34 | -51 (-62 to -41) |
+| pitch -1 deg | 55 | 80 | +25 (+8 to +41) |
+| roll +1 deg | 83 | 57 | -26 (-38 to -14) |
+| roll -1 deg | 35 | 73 | +38 (+27 to +49) |
+| false alarm at 0 deg | 87 | 87 | +1 (-8 to +9) |
+
+"False alarm" here is the share of frames in which at least one of the six 1 deg errors scores no worse than the true calibration. Today's rule compares with the true calibration, so it cannot raise an alarm at 0 deg by itself. The intervals redraw 1 s blocks of frames, because neighbouring frames are not independent.
+
+Per drive, flagged frames (%), today → repair:
+
+| drive | pitch +1 deg | pitch -1 deg | false alarm |
+|---|---|---|---|
+| 0001 | 100 → 23 | 36 → 65 | 88 → 86 |
+| 0002 | 100 → 68 | 34 → 74 | 91 → 82 |
+| 0013 | 53 → 10 | 95 → 100 | 81 → 94 |
+| 0060 (parked) | 100 → 100 | 0 → 85 | 100 → 15 |
+| 0017 (parked) | 100 → 100 | 0 → 100 | 100 → 1 |
+
+- The repair fixes -1 deg by losing +1 deg. The blind side moves to the other sign.
+- Likely reason, looked at after the decision: on the three moving drives, 37-64 % of the edge points are less than 0.3 m above the ground (18 % on 0005), and with the capped score these points fit best at +2 deg, the end of the range tried (on 0005 too, but there they are few). This is a correlation, not a tested cause.
+- It works on the two parked drives, but each of them is one scene.
+- Today's check is weaker on other drives than on 0005: on the three moving drives at least one 1 deg error goes unnoticed in 81-91 % of the frames.
 
 ## Object level
 
@@ -187,6 +222,15 @@ PYTHONPATH=. python scripts/ground_share.py --calib $K --drives $(D 0005 0060 00
 PYTHONPATH=. python scripts/drive_stats.py --calib $K --drives $(D 0005 0002 0060 0001 0017 0013)  # runs/drive_stats.json: speeds, near edge point counts
 ```
 
+The pitch section uses the same drives (about 1 min in total):
+
+```bash
+C() { PYTHONPATH=. python scripts/pitch_check.py "$@" --calib $K; }
+C diagnose --drives $(D 0005 0001 0002 0013 0060 0017)                            # runs/pitch_diagnose.json
+C tune --drives $(D 0005)                                                         # runs/pitch_tune.json
+C decide --edges both --cap 3 --drives $(D 0001 0002 0013) --parked $(D 0060 0017)  # runs/pitch_decide.json
+```
+
 The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
 
 ## Code
@@ -196,6 +240,7 @@ The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivit
 - `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
 - `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
 - `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic; `scripts/drive_stats.py`: the drive speeds and near edge point counts quoted above.
+- `scripts/pitch_check.py`: diagnosis, tuning and decision for the -1 deg pitch miss.
 - `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, edge cases (empty cloud, points behind the camera, image border, degenerate calibration), the grid search on a synthetic rectangle, the download checksum table against `data/MANIFEST.md`, and every README table checked against its JSON.
 
 ## Limits

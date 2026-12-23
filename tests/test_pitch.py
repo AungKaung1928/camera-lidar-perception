@@ -1,0 +1,99 @@
+"""scripts/pitch_check.py on made-up scores, and the README pitch section against its run files."""
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from clp.edges import edge_score
+from scripts.pitch_check import NAMES, paired, rates, verdict
+
+ROOT = Path(__file__).resolve().parents[1]
+TEXT = (ROOT / "README.md").read_text()
+PLAN = (ROOT / "docs/PITCH_PLAN.md").read_text()
+load = lambda n: json.loads((ROOT / f"runs/pitch_{n}.json").read_text())
+
+
+def test_cap_limits_far_points_only():
+    d = np.array([[0.0, 2.0, 50.0]])
+    uv = np.array([[0.0, 0], [1, 0], [2, 0]])
+    assert edge_score(uv, d) == pytest.approx(52 / 3)
+    assert edge_score(uv, d, cap=3) == pytest.approx(5 / 3)
+
+
+def _scores(n, blind=()):
+    """n frames where every error scores worse than the true calibration, except the ones in blind."""
+    s = np.full((n, 7), 2.0)
+    s[:, 0] = 1.0
+    for k in blind:
+        s[:, 1 + NAMES.index(k)] = 0.5
+    return s
+
+
+def test_rates_and_false_alarm():
+    r, fa = rates(_scores(4))
+    assert r.tolist() == [1.0] * 6 and fa == 0.0
+    s = _scores(4)
+    s[0, 1 + NAMES.index("pitch -1")] = 1.0          # equal is not flagged, and counts as a false alarm
+    r, fa = rates(s)
+    assert r[NAMES.index("pitch -1")] == 0.75 and fa == 0.25
+
+
+def test_verdict_rejects_a_blind_side_that_only_moved():
+    old = [_scores(30, ["pitch -1"])] * 3
+    for blind, ok in (((), True), (("pitch +1",), False), (("pitch -1",), False)):
+        new = [_scores(30, blind)] * 3
+        assert verdict(paired(old, new), "abc", old, new)["passes"] is ok
+
+
+def test_decision_table_and_verdict_match_json():
+    d = load("decide")
+    p = d["mean_over_deciding_drives"]
+    pc = lambda x: f"{100 * x:.0f}"
+    for k, v in p.items():
+        label = "false alarm at 0 deg" if k.startswith("false") else f"{k} deg"
+        row = (f"| {label} | {pc(v['today'])} | {pc(v['new'])} | {100 * v['diff']:+.0f} "
+               f"({100 * v['ci95'][0]:+.0f} to {100 * v['ci95'][1]:+.0f}) |")
+        assert row in TEXT, row
+    alarms = []
+    for name, v in d["drives"].items():
+        t, n = v["today"], v["new"]
+        row = f"| {name.split('_')[4]}{'' if v['decides'] else ' (parked)'} | " + " | ".join(
+            f"{pc(a)} → {pc(b)}" for a, b in [(t["flagged"][k], n["flagged"][k]) for k in ("pitch +1", "pitch -1")]
+            + [(t["false_alarm_at_0"], n["false_alarm_at_0"])]) + " |"
+        assert row in TEXT, row
+        if v["decides"]:
+            alarms.append(t["false_alarm_at_0"])
+    assert d["verdict"]["passes"] is False and "**It failed**" in TEXT
+    assert f"goes unnoticed in {pc(min(alarms))}-{pc(max(alarms))} % of the frames" in TEXT
+
+
+def test_choice_follows_the_plan():
+    rows = load("tune")["rows"]
+    best = min(rows, key=lambda r: r["false_alarm_at_0"])
+    new = load("decide")["new"]
+    assert (best["edges"], best["cap_px"]) == (new["edges"], new["cap_px"]) == ("both", 3)
+    today = next(r for r in rows if r["edges"] == "ring" and r["cap_px"] is None)
+    assert (f"in {100 * best['flagged']['pitch -1']:.0f} % of the frames instead of {100 * today['flagged']['pitch -1']:.0f} %") in TEXT
+
+
+def test_diagnosis_numbers_match_json():
+    d = load("diagnose")
+    t = d["today"]
+    at = t["pitch_deg"].index
+    far, high = t["points_over_10px"], t["score_change_by_height_above_ground"]["above 1.5 m"]
+    assert f"- {100 * far['share_of_points']:.0f} % of the edge points" in TEXT and f"make up {100 * far['share_of_score']:.0f} % of the score" in TEXT
+    assert f"({100 * high['share_of_points']:.0f} % of the points). At -1 deg they get {-high['px_per_point'][at(-1.0)]:.1f} px closer" in TEXT
+    assert f"at +1 deg {high['px_per_point'][at(1.0)]:.1f} px farther" in TEXT
+    assert f"lowest at -1 deg ({t['score_mean'][at(-1.0)]:.2f} px against {t['score_mean'][at(0.0)]:.2f} px at 0)" in PLAN
+    for low in ("below 0.3 m", "0.3-1.5 m"):
+        assert min(t["score_change_by_height_above_ground"][low]["px_per_point"]) == 0.0
+    assert max(abs(a - b) for a, b in zip(t["frames_worse"], t["frames_worse_fixed_points"])) < 0.03
+    share, best = {}, {}
+    for c in d["candidate"]:
+        g = c["score_change_by_height_above_ground"]["below 0.3 m"]
+        k = c["drive"].split("_")[4]
+        share[k], best[k] = g["share_of_points"], c["pitch_deg"][int(np.argmin(g["px_per_point"]))]
+    moving = [share[k] for k in ("0001", "0002", "0013")]
+    assert f"{100 * min(moving):.0f}-{100 * max(moving):.0f} % of the edge points are less than 0.3 m above the ground ({100 * share['0005']:.0f} % on 0005)" in TEXT
+    assert all(best[k] == 2.0 for k in ("0005", "0001", "0002", "0013"))

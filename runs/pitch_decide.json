@@ -1,0 +1,215 @@
+{
+ "today": {
+  "edges": "ring",
+  "cap_px": null
+ },
+ "new": {
+  "edges": "both",
+  "cap_px": 3.0
+ },
+ "block_frames": 10,
+ "drives": {
+  "2011_09_26_drive_0001_sync": {
+   "n_frames": 108,
+   "decides": true,
+   "today": {
+    "flagged": {
+     "yaw +1": 0.7963,
+     "yaw -1": 0.8241,
+     "pitch +1": 1.0,
+     "pitch -1": 0.3611,
+     "roll +1": 0.9722,
+     "roll -1": 0.2222
+    },
+    "false_alarm_at_0": 0.8796
+   },
+   "new": {
+    "flagged": {
+     "yaw +1": 0.7315,
+     "yaw -1": 0.8241,
+     "pitch +1": 0.2315,
+     "pitch -1": 0.6481,
+     "roll +1": 0.8056,
+     "roll -1": 0.463
+    },
+    "false_alarm_at_0": 0.8611
+   }
+  },
+  "2011_09_26_drive_0002_sync": {
+   "n_frames": 77,
+   "decides": true,
+   "today": {
+    "flagged": {
+     "yaw +1": 0.7792,
+     "yaw -1": 0.961,
+     "pitch +1": 1.0,
+     "pitch -1": 0.3377,
+     "roll +1": 0.6623,
+     "roll -1": 0.4805
+    },
+    "false_alarm_at_0": 0.9091
+   },
+   "new": {
+    "flagged": {
+     "yaw +1": 1.0,
+     "yaw -1": 0.987,
+     "pitch +1": 0.6753,
+     "pitch -1": 0.7403,
+     "roll +1": 0.3117,
+     "roll -1": 0.8442
+    },
+    "false_alarm_at_0": 0.8182
+   }
+  },
+  "2011_09_26_drive_0013_sync": {
+   "n_frames": 144,
+   "decides": true,
+   "today": {
+    "flagged": {
+     "yaw +1": 0.9306,
+     "yaw -1": 0.9097,
+     "pitch +1": 0.5347,
+     "pitch -1": 0.9514,
+     "roll +1": 0.8542,
+     "roll -1": 0.3611
+    },
+    "false_alarm_at_0": 0.8125
+   },
+   "new": {
+    "flagged": {
+     "yaw +1": 0.9028,
+     "yaw -1": 0.8819,
+     "pitch +1": 0.1042,
+     "pitch -1": 1.0,
+     "roll +1": 0.5903,
+     "roll -1": 0.8819
+    },
+    "false_alarm_at_0": 0.9375
+   }
+  },
+  "2011_09_26_drive_0060_sync": {
+   "n_frames": 78,
+   "decides": false,
+   "today": {
+    "flagged": {
+     "yaw +1": 1.0,
+     "yaw -1": 1.0,
+     "pitch +1": 1.0,
+     "pitch -1": 0.0,
+     "roll +1": 0.0256,
+     "roll -1": 0.6538
+    },
+    "false_alarm_at_0": 1.0
+   },
+   "new": {
+    "flagged": {
+     "yaw +1": 1.0,
+     "yaw -1": 1.0,
+     "pitch +1": 1.0,
+     "pitch -1": 0.8462,
+     "roll +1": 1.0,
+     "roll -1": 1.0
+    },
+    "false_alarm_at_0": 0.1538
+   }
+  },
+  "2011_09_26_drive_0017_sync": {
+   "n_frames": 114,
+   "decides": false,
+   "today": {
+    "flagged": {
+     "yaw +1": 1.0,
+     "yaw -1": 1.0,
+     "pitch +1": 1.0,
+     "pitch -1": 0.0,
+     "roll +1": 0.0,
+     "roll -1": 1.0
+    },
+    "false_alarm_at_0": 1.0
+   },
+   "new": {
+    "flagged": {
+     "yaw +1": 1.0,
+     "yaw -1": 1.0,
+     "pitch +1": 1.0,
+     "pitch -1": 1.0,
+     "roll +1": 0.9912,
+     "roll -1": 1.0
+    },
+    "false_alarm_at_0": 0.0088
+   }
+  }
+ },
+ "mean_over_deciding_drives": {
+  "yaw +1": {
+   "today": 0.8354,
+   "new": 0.8781,
+   "diff": 0.0427,
+   "ci95": [
+    -0.0546,
+    0.1347
+   ]
+  },
+  "yaw -1": {
+   "today": 0.8983,
+   "new": 0.8977,
+   "diff": -0.0006,
+   "ci95": [
+    -0.0532,
+    0.0425
+   ]
+  },
+  "pitch +1": {
+   "today": 0.8449,
+   "new": 0.337,
+   "diff": -0.5079,
+   "ci95": [
+    -0.617,
+    -0.4081
+   ]
+  },
+  "pitch -1": {
+   "today": 0.5501,
+   "new": 0.7961,
+   "diff": 0.2461,
+   "ci95": [
+    0.0771,
+    0.4058
+   ]
+  },
+  "roll +1": {
+   "today": 0.8296,
+   "new": 0.5692,
+   "diff": -0.2604,
+   "ci95": [
+    -0.3779,
+    -0.1401
+   ]
+  },
+  "roll -1": {
+   "today": 0.3546,
+   "new": 0.7297,
+   "diff": 0.3751,
+   "ci95": [
+    0.2655,
+    0.487
+   ]
+  },
+  "false_alarm_at_0": {
+   "today": 0.8671,
+   "new": 0.8723,
+   "diff": 0.0052,
+   "ci95": [
+    -0.079,
+    0.0901
+   ]
+  }
+ },
+ "verdict": {
+  "pitch -1 rises": true,
+  "no other direction falls": false,
+  "false alarm does not rise": false,
+  "drives_with_pitch_-1_up": 3,
+  "passes": false
+ }
+}

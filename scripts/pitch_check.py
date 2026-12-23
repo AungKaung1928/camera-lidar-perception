@@ -1,8 +1,8 @@
 """Why does the edge check miss -1 deg of pitch, and does a capped distance repair it?
 
-    pitch_check.py diagnose --drives .../0005_sync              -> runs/pitch_diagnose.json
+    pitch_check.py diagnose --drives .../0005_sync ...          -> runs/pitch_diagnose.json  (today's score on the first drive, candidate on all)
     pitch_check.py tune --drives .../0005_sync                  -> runs/pitch_tune.json      (chooses edges and cap)
-    pitch_check.py decide --drives ... --edges ring --cap 3     -> runs/pitch_decide.json    (today against the choice)
+    pitch_check.py decide --drives ... --edges both --cap 3     -> runs/pitch_decide.json    (today against the choice)
 
 Rates are shares of frames, with the rule of calib_sensitivity.py: an error is flagged when its score is above the score
 of the true calibration. That rule cannot raise an alarm at 0 deg by construction, so the false alarm reported here is
@@ -92,18 +92,18 @@ def verdict(p, drives, old, new):
     return {**{k: bool(v) for k, v in c.items()}, "drives_with_pitch_-1_up": int(up), "passes": bool(all(c.values()))}
 
 
-def diagnose(drive, calib):
+def diagnose(drive, calib, edges="ring", cap=None):
     P, R0, Tr = calib
-    raw, fixed, far, group, top = [], [], [], [], []
+    raw, fixed, far, group = [], [], [], []
     z = PITCH.index(0.0)
     for ip, vp in frame_paths(drive):
-        pts, m, dmap, w, h = frame(ip, vp, "ring")
+        pts, m, dmap, w, h = frame(ip, vp, edges)
         hgt = height_above(pts, fit_ground_plane(pts))[m]
         d = np.full((len(PITCH), m.sum()), np.nan)
         for i, a in enumerate(PITCH):
             uv, _, k = project(pts[m], P, R0, perturb(Tr, "x", a), w, h)
             q = uv.astype(int)
-            d[i, k] = dmap[q[:, 1], q[:, 0]]
+            d[i, k] = dmap[q[:, 1], q[:, 0]] if cap is None else np.minimum(dmap[q[:, 1], q[:, 0]], cap)
         always = ~np.isnan(d).any(0)                       # points that stay in the image at every pitch: no crop effect
         raw.append(np.nanmean(d, 1))
         fixed.append(d[:, always].mean(1))
@@ -111,11 +111,10 @@ def diagnose(drive, calib):
         far.append([(t > 10).mean(), t[t > 10].sum() / t.sum()])
         g = [always & (hgt >= lo) & (hgt < hi) for _, lo, hi in HEIGHTS]
         group.append([[x.sum(), *(d[:, x].sum(1))] for x in g])
-        top.append((dmap < 0.5).mean())
     raw, fixed, far, group = map(np.array, (raw, fixed, far, group))
     tot = group.sum(0)
     lst = lambda a: [round(float(x), 3) for x in a]
-    return {"drive": Path(drive).name, "n_frames": len(raw), "pitch_deg": PITCH, "score_mean": lst(raw.mean(0)),
+    return {"drive": Path(drive).name, "n_frames": len(raw), "edges": edges, "cap_px": cap, "pitch_deg": PITCH, "score_mean": lst(raw.mean(0)),
             "score_mean_fixed_points": lst(fixed.mean(0)), "frames_worse": lst((raw > raw[:, [z]]).mean(0)),
             "frames_worse_fixed_points": lst((fixed > fixed[:, [z]]).mean(0)),
             "points_over_10px": {"share_of_points": round(float(far[:, 0].mean()), 3), "share_of_score": round(float(far[:, 1].mean()), 3)},
@@ -128,23 +127,26 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["diagnose", "tune", "decide"])
     ap.add_argument("--drives", nargs="+", required=True)
+    ap.add_argument("--parked", nargs="*", default=[], help="decide: drives that are reported but do not decide")
     ap.add_argument("--calib", required=True)
     ap.add_argument("--edges", choices=["ring", "both"], default="ring")
     ap.add_argument("--cap", type=float)
     a = ap.parse_args()
     calib = load_calib(a.calib)
     if a.mode == "diagnose":
-        res = diagnose(a.drives[0], calib)
+        res = {"today": diagnose(a.drives[0], calib), "candidate": [diagnose(d, calib, "both", 3) for d in a.drives]}
     elif a.mode == "tune":
         s = scores(a.drives[0], calib, [(e, c) for e in ("ring", "both") for c in CAPS])
         res = {"drive": Path(a.drives[0]).name, "n_frames": len(next(iter(s.values()))),
                "rows": [{"edges": e, "cap_px": c, **summary(v)} for (e, c), v in s.items()]}
     else:
-        both = [scores(d, calib, [("ring", None), (a.edges, a.cap)]) for d in a.drives]
+        both = [scores(d, calib, [("ring", None), (a.edges, a.cap)]) for d in a.drives + a.parked]
         old, new = ([s[k] for s in both] for k in (("ring", None), (a.edges, a.cap)))
-        p = paired(old, new)
+        n_dec = len(a.drives)
+        p = paired(old[:n_dec], new[:n_dec])
         res = {"today": {"edges": "ring", "cap_px": None}, "new": {"edges": a.edges, "cap_px": a.cap}, "block_frames": BLOCK,
-               "drives": {Path(d).name: {"n_frames": len(o), "today": summary(o), "new": summary(n)} for d, o, n in zip(a.drives, old, new)},
-               "mean_over_drives": p, "verdict": verdict(p, a.drives, old, new)}
+               "drives": {Path(d).name: {"n_frames": len(o), "decides": d in a.drives, "today": summary(o), "new": summary(n)}
+                          for d, o, n in zip(a.drives + a.parked, old, new)},
+               "mean_over_deciding_drives": p, "verdict": verdict(p, a.drives, old[:n_dec], new[:n_dec])}
     Path(f"runs/pitch_{a.mode}.json").write_text(json.dumps(res, indent=1) + "\n")
     print(json.dumps(res, indent=1))
