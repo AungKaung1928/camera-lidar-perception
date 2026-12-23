@@ -139,16 +139,37 @@ As built, the edge score detects a 1 deg error on drive 0005 (table at the top) 
 git clone https://github.com/AungKaung1928/camera-lidar-perception && cd camera-lidar-perception
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ./verify.sh                                  # unit tests, synthetic fixtures, no data needed
-scripts/download_kitti.sh data/kitti         # 646 MB, sha256-checked
+scripts/download_kitti.sh data/kitti         # drive 0005 + calib, 646 MB, sha256-checked
 K=data/kitti/2011_09_26
 PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
 PYTHONPATH=. python scripts/plot_sensitivity.py
 PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
 PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s; add --edges both --out runs/recover_calib_both.json for the last column
-PYTHONPATH=. python scripts/score_optimum.py --calib $K --drives $K/2011_09_26_drive_0005_sync $K/2011_09_26_drive_0002_sync $K/2011_09_26_drive_0060_sync  # ~2 min (5 min with --edges both --out runs/score_optimum_both.json); drives 0002 and 0060 need their own download
 ```
 
-The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (no seeds, every frame or a fixed frame stride), so reruns give the same numbers.
+The score-optimum tables need five more drives (2.2 GB of zips, same checksum check; `DRY_RUN=1` in front lists URLs and sizes without fetching). Each line writes the run file named in `--out`:
+
+```bash
+scripts/download_kitti.sh data/kitti 0002 0060 0001 0017 0013
+D() { for d in "$@"; do printf '%s ' $K/2011_09_26_drive_${d}_sync; done; }
+S() { PYTHONPATH=. python scripts/score_optimum.py --calib $K "$@"; }
+S --drives $(D 0005 0002 0060)                                                      # runs/score_optimum.json, ~2 min
+S --drives $(D 0005 0002 0060) --edges both --out runs/score_optimum_both.json      # ~5 min
+S --drives $(D 0005 0002 0060) --edges both --max-range 15 --out runs/score_optimum_both_near15.json
+S --drives $(D 0002) --edges both --spin 1 --out runs/deskew_0002_both_spin1.json
+S --drives $(D 0002) --edges both --spin -1 --out runs/deskew_0002_both_spin-1.json
+S --drives $(D 0002) --edges both --max-range 15 --spin 1 --out runs/deskew_0002_both_near15_spin1.json
+S --drives $(D 0002) --edges both --max-range 15 --spin -1 --out runs/deskew_0002_both_near15_spin-1.json
+S --drives $(D 0001) --edges both --out runs/heldout_0001_both.json
+S --drives $(D 0001) --out runs/heldout_0001_ring.json
+S --drives $(D 0017) --edges both --out runs/heldout_0017_both.json
+S --drives $(D 0005 0002 0060 0001) --edges both --min-height 0.3 --out runs/score_optimum_both_ground03.json
+S --drives $(D 0005 0002 0060 0001 0017) --edges oriented --out runs/score_optimum_oriented.json
+S --drives $(D 0013) --edges oriented --out runs/heldout_0013_oriented.json
+PYTHONPATH=. python scripts/ground_share.py --calib $K --drives $(D 0005 0060 0002 0001)  # runs/ground_share.json
+```
+
+The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
 
 ## Code
 
@@ -157,11 +178,11 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
 - `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
 - `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic.
-- `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, and every README table checked against its JSON.
+- `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, edge cases (empty cloud, points behind the camera, image border, degenerate calibration), the grid search on a synthetic rectangle, the download checksum table against `data/MANIFEST.md`, and every README table checked against its JSON.
 
 ## Limits
 
-- Sensitivity and object numbers come from one drive (residential, 154 frames); the score-optimum check adds drives 0002 and 0060. Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
+- Sensitivity and object numbers come from one drive (residential, 154 frames); the score-optimum checks add drives 0002, 0060, 0001, 0017 and 0013. Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
 - Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, constant speed and yaw rate over the sweep.
