@@ -9,6 +9,8 @@ def depth_edge_mask(points, min_jump_m=0.5):
     Relies on KITTI raw scans being stored ring by ring, so array neighbours are
     azimuth neighbours on the same laser except at the few ring boundaries.
     """
+    if len(points) == 0:
+        return np.zeros(0, bool)
     r = np.linalg.norm(points[:, :3], axis=1)
     prev = np.r_[r[0], r[:-1]] - r
     nxt = np.r_[r[1:], r[-1]] - r
@@ -34,7 +36,7 @@ def edge_score(uv, dist_map):
 def ring_ids(points):
     """Laser ring index per point, from the azimuth wrap-arounds of the ring-by-ring storage."""
     az = np.arctan2(points[:, 1], points[:, 0])
-    return np.r_[0, np.cumsum(np.abs(np.diff(az)) > np.pi)]
+    return np.r_[0, np.cumsum(np.abs(np.diff(az)) > np.pi)][:len(points)]
 
 
 def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4):

@@ -64,7 +64,8 @@ def mean_score(frames, P, R0, T):
 
 def search(frames, P, R0, Tbad):
     S = np.array([[mean_score(frames, P, R0, perturb(perturb(Tbad, "y", y), "x", x)) for x in GRID] for y in GRID])
-    i, j = np.unravel_index(np.argmin(S), S.shape)
+    # a correction that leaves a frame with no edge point in the image scores NaN: skip it
+    i, j = np.unravel_index(np.nanargmin(S), S.shape)
     return GRID[i], GRID[j]
 
 
