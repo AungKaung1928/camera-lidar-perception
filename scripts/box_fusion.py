@@ -1,7 +1,7 @@
 """Object-level effect of extrinsic error, using KITTI tracklet 3D boxes.
 
 Per labelled object and frame: the 2D box = true-calibration projection of its 3D box
-corners (stand-in for a perfect camera detector). Under each injected error:
+corners (stand-in for a perfect camera detector). Under each injected error (both signs):
   hit   = share of the object's own LiDAR points that still project inside that 2D box
   depth = |median depth of all LiDAR points projected inside the 2D box - median true depth
           of the object's points| (camera box + LiDAR depth fusion)
@@ -17,8 +17,10 @@ from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
 from clp.project import perturb, project
 from clp.tracklets import boxes_at, corners, in_box, read_tracklets
 
-CFGS = [("none", "x", 0, 0)] + [("rot", a, d, 0) for a in "yxz" for d in (0.5, 1.0, 2.0)] \
-     + [("trans", a, 0, t) for a in "xyz" for t in (0.05, 0.10, 0.20)]
+CFGS = [("none", "x", 0, 0)]
+for _s in (1, -1):
+    CFGS += [("rot", a, _s * d, 0) for a in "yxz" for d in (0.5, 1.0, 2.0)] \
+          + [("trans", a, 0, _s * t) for a in "xyz" for t in (0.05, 0.10, 0.20)]
 NAMES = {"x": "pitch", "y": "yaw", "z": "roll"}
 MIN_PTS = 20
 

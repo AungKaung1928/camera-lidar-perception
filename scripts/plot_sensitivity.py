@@ -14,7 +14,7 @@ none = next(r for r in rows if r["kind"] == "none")
 fig, ax = plt.subplots(2, 2, figsize=(10, 7))
 for col, (kind, key, unit, scale) in enumerate([("rot", "rot_deg", "deg", 1), ("trans", "trans_m", "cm", 100)]):
     for name in sorted({r["name"] for r in rows if r["kind"] == kind}):
-        rs = [none] + [r for r in rows if r["name"] == name]
+        rs = sorted([none] + [r for r in rows if r["name"] == name], key=lambda r: r[key])
         x = [r[key] * scale for r in rs]
         ax[0, col].plot(x, [r["disp_px_mean_by_depth"][2] for r in rs], "o-", label=name)
         ax[1, col].errorbar(x, [r["edge_rise_pct_mean"] for r in rs], fmt="o-", label=name)

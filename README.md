@@ -3,44 +3,59 @@
 How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can the data itself show the error without labels? Measured on real KITTI raw data (drive 2011_09_26_0005, all 154 frames, Velodyne HDL-64E into rectified camera 2).
 
 In short:
-- 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.5 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
-- With 1 deg of yaw error, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (2 deg: 58.9 %).
-- A label-free edge check flags 1 deg of yaw in every frame of drive 0005. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
+- 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.6 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
+- With 1 deg of yaw error of either sign, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (+2 deg: 58.9 %, -2 deg: 56.9 %). The worst 1 deg case is pitch at -1 deg: 76.3 %.
+- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
+
+Correction (2026-12-23): until this date both sweeps injected positive errors only, and this README said the edge check flags 1 deg of yaw in every frame. That holds for +1 deg, not for -1 deg. Both signs are now in the run files; the positive rows did not change.
 
 ![calibration sensitivity](docs/calib_sensitivity.png)
 
 ## Result
 
-Each row injects one error into the LiDAR-to-camera transform, expressed in the camera frame (x right, y down, z forward; pitch = about x, yaw = about y, roll = about z). "Shift" is the mean pixel distance between each LiDAR point projected with the true and the perturbed calibration. "Edge score" is a label-free check: mean distance (px) from projected LiDAR depth edges (range jump > 0.5 m between scan neighbours) to Canny edges in the image, relative to the true calibration. "Frames worse" is the share of the 154 frames where the score got worse.
+Each row injects one error, with its sign, into the LiDAR-to-camera transform, expressed in the camera frame (x right, y down, z forward; pitch = about x, yaw = about y, roll = about z; +yaw moves points right in the image, +pitch moves them up). "Shift" is the mean pixel distance between each LiDAR point projected with the true and the perturbed calibration. "Edge score" is a label-free check: mean distance (px) from projected LiDAR depth edges (range jump > 0.5 m between scan neighbours) to Canny edges in the image, as a change relative to the true calibration (per frame, then averaged). "Frames worse" is the share of the 154 frames where the score got worse.
 
-| error | size | shift, points < 10 m (px) | shift, points 20-40 m (px) | edge score | frames worse (%) |
+| error | size | shift, points < 10 m (px) | shift, points 20-40 m (px) | edge score change (%) | frames worse (%) |
 |---|---|---|---|---|---|
-| yaw | 1 deg | 15.5 | 14.3 | +35.4 | 100 |
-| pitch | 1 deg | 13.1 | 12.6 | +16.2 | 93 |
-| roll | 1 deg | 6.1 | 3.9 | +2.1 | 71 |
-| tx | 10 cm | 9.8 | 2.7 | +16.6 | 100 |
-| ty | 10 cm | 9.6 | 2.7 | +1.9 | 49 |
-| tz | 10 cm | 4.9 | 0.8 | +2.0 | 73 |
+| yaw | +1 deg | 15.5 | 14.3 | +35.4 | 100 |
+| yaw | -1 deg | 15.6 | 14.4 | +21.6 | 95 |
+| pitch | +1 deg | 13.1 | 12.6 | +16.2 | 93 |
+| pitch | -1 deg | 13.1 | 12.6 | +3.5 | 45 |
+| roll | +1 deg | 6.1 | 3.9 | +2.1 | 71 |
+| roll | -1 deg | 6.1 | 3.9 | +4.3 | 73 |
+| tx | +10 cm | 9.8 | 2.7 | +16.6 | 100 |
+| tx | -10 cm | 9.8 | 2.7 | +7.6 | 89 |
+| ty | +10 cm | 9.6 | 2.7 | +1.9 | 49 |
+| ty | -10 cm | 9.8 | 2.7 | +4.4 | 92 |
+| tz | +10 cm | 4.9 | 0.8 | +2.0 | 73 |
+| tz | -10 cm | 4.9 | 0.8 | +4.0 | 82 |
 
-All sizes (0.25-2 deg, 2-20 cm, per axis, per depth bin, spread over frames) are in `runs/calib_sensitivity.json`. `tests/test_readme.py` fails if this table drifts from that file.
+All sizes (0.25-2 deg, 2-20 cm, both signs, per axis, per depth bin, spread over frames) are in `runs/calib_sensitivity.json`. `tests/test_readme.py` fails if this table drifts from that file.
 
 What it says:
 - Rotation error moves points by about f * tan(angle), nearly the same at every depth: 1 deg of pitch is 12.6 px = 721 px * tan(1 deg) (f from P_rect_02), and yaw is a bit more (14-16 px) because off-axis points move further. Translation error falls off as f * t / z, so a 10 cm error matters close up (~10 px under 10 m) and almost vanishes far away (< 3 px at 20-40 m). A far pedestrian is safe from a small translation error and not from a small rotation error.
-- The edge score catches yaw and x-translation in every frame at 1 deg / 10 cm, and pitch in 93 % of frames. It is nearly blind to ty and roll at those sizes. The depth edges come from jumps along a horizontal scan ring, so they mark mostly vertical object boundaries; a vertical shift slides points along those boundaries instead of off them.
+- The edge score reacts most to yaw: worse in 100 % of frames at +1 deg and 95 % at -1 deg. For x-translation it is 100 % at +10 cm and 89 % at -10 cm. Roll changes the score by less than 5 % at 1 deg, with either sign.
+- At these sizes, up-down errors are caught in one direction only. Points moved up (+1 deg of pitch, -10 cm of ty) make the score worse in 93 % and 92 % of frames; points moved down (-1 deg of pitch, +10 cm of ty) in 45 % and 49 %. The score's own pitch optimum on this drive is 0.8 deg off KITTI's on the negative side (recovery section below), so a negative pitch error moves toward it: the mean score falls from 6.13 px at the true calibration to 5.80 px at -1 deg. The table still shows a rise there because it averages the change per frame.
+- The depth edges come from jumps along a horizontal scan ring, so they mark mostly vertical object boundaries; a vertical shift slides many points along those boundaries instead of off them. That fits the smaller change for pitch than for yaw.
 
 ## Object level
 
-`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 14 of the drive's 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each; frames where a box corner is behind the camera or left of or above the image are skipped, which leaves one car out entirely). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
+`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 14 of the drive's 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each; frames where a box corner is behind the camera or left of or above the image are skipped, which leaves one car out entirely; so are frames where the 2D box is smaller than 100 px^2 or fewer than 20 of the object's points land in the image). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
 
 | error | size | points kept, objects < 20 m | points kept, objects >= 20 m |
 |---|---|---|---|
-| yaw | 1 deg | 0.963 | 0.824 |
-| pitch | 1 deg | 0.938 | 0.814 |
-| yaw | 2 deg | 0.822 | 0.589 |
-| tx | 10 cm | 0.997 | 0.995 |
-| ty | 20 cm | 0.972 | 0.943 |
+| yaw | +1 deg | 0.963 | 0.824 |
+| yaw | -1 deg | 0.960 | 0.824 |
+| pitch | +1 deg | 0.938 | 0.814 |
+| pitch | -1 deg | 0.957 | 0.763 |
+| yaw | +2 deg | 0.822 | 0.589 |
+| yaw | -2 deg | 0.825 | 0.569 |
+| tx | +10 cm | 0.997 | 0.995 |
+| tx | -10 cm | 0.997 | 0.991 |
+| ty | +20 cm | 0.972 | 0.943 |
+| ty | -20 cm | 0.951 | 0.930 |
 
-Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % of a far object's points fall outside. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at 1 deg of pitch, because points slide onto the road or the background. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (14 objects), so read them as 14 objects, not 668 samples.
+Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % (+2 deg) or 43 % (-2 deg) of a far object's points fall outside. This holds for both signs. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at +1 deg of pitch, because points slide onto the road or the background. This median depends on the sign: at -1 deg of pitch it is 0.39 m for far objects, while for objects under 20 m it rises from 0.59 to 1.14 m. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (14 objects), so read them as 14 objects, not 668 samples.
 
 ## Recovering the error without labels
 
@@ -131,19 +146,21 @@ Compared with both edge types, pitch moves toward KITTI on four drives (worse on
 
 Yaw passes; pitch fails, this time by +2.3 deg. Three held-out drives, three pitch failures.
 
-As built, the edge score detects a 1 deg error on drive 0005 (table at the top) and estimates yaw on most drives, but it is not a reliable pitch estimator across scenes.
+As built, the edge score detects a 1 deg yaw error of either sign on drive 0005 (worse in at least 95 % of frames, table at the top) and estimates yaw on most drives. It misses a -1 deg pitch error there, and it is not a reliable pitch estimator across scenes.
 
 ## Reproduce
 
+Python 3.10 (the CI version) with its venv module (Ubuntu: `sudo apt install python3-venv`), plus `curl` and `unzip` for the data.
+
 ```bash
 git clone https://github.com/AungKaung1928/camera-lidar-perception && cd camera-lidar-perception
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 ./verify.sh                                  # unit tests, synthetic fixtures, no data needed
 scripts/download_kitti.sh data/kitti         # drive 0005 + calib, 646 MB, sha256-checked
 K=data/kitti/2011_09_26
 PYTHONPATH=. python scripts/calib_sensitivity.py --drive $K/2011_09_26_drive_0005_sync --calib $K
 PYTHONPATH=. python scripts/plot_sensitivity.py
-PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~30 s
+PYTHONPATH=. python scripts/box_fusion.py --drive $K/2011_09_26_drive_0005_sync --calib $K   # ~1 min
 PYTHONPATH=. python scripts/recover_calib.py --drive $K/2011_09_26_drive_0005_sync --calib $K  # ~70 s; add --edges both --out runs/recover_calib_both.json for the last column
 ```
 
@@ -170,7 +187,7 @@ PYTHONPATH=. python scripts/ground_share.py --calib $K --drives $(D 0005 0060 00
 PYTHONPATH=. python scripts/drive_stats.py --calib $K --drives $(D 0005 0002 0060 0001 0017 0013)  # runs/drive_stats.json: speeds, near edge point counts
 ```
 
-The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
+The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
 
 ## Code
 

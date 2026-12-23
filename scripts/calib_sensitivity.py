@@ -1,7 +1,7 @@
 """Extrinsic-error sensitivity on one KITTI raw drive.
 
 For every frame and every injected error (rotation or translation about one camera
-axis), measure (A) pixel displacement of projected LiDAR points vs the true
+axis, both signs), measure (A) pixel displacement of projected LiDAR points vs the true
 calibration, by depth bin, and (B) the label-free edge alignment score.
 Writes runs/calib_sensitivity.json.
 """
@@ -23,11 +23,12 @@ BINS = [(0, 10), (10, 20), (20, 40), (40, 1e9)]
 
 def configs():
     yield ("none", "x", 0.0, 0.0)
-    for ax in AXES:
-        for d in ROT_DEG:
-            yield ("rot", ax, d, 0.0)
-        for t in TRANS_M:
-            yield ("trans", ax, 0.0, t)
+    for sign in (1, -1):
+        for ax in AXES:
+            for d in ROT_DEG:
+                yield ("rot", ax, sign * d, 0.0)
+            for t in TRANS_M:
+                yield ("trans", ax, 0.0, sign * t)
 
 
 def run(drive, calib, step):

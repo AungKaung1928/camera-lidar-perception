@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_readme_table_matches_json():
     res = json.loads((ROOT / "runs/calib_sensitivity.json").read_text())["results"]
-    rows = re.findall(r"^\| (\w+) \| ([\d.]+) (deg|cm) \| ([\d.]+) \| ([\d.]+) \| ([+-][\d.]+) \| (\d+) \|$",
+    rows = re.findall(r"^\| (\w+) \| ([+-]\d+) (deg|cm) \| ([\d.]+) \| ([\d.]+) \| ([+-][\d.]+) \| (\d+) \|$",
                       (ROOT / "README.md").read_text(), re.M)
-    assert len(rows) == 6
+    assert len(rows) == 12 == len({r[:2] for r in rows})
     for name, size, unit, near, far, edge, worse in rows:
         d, t = (float(size), 0.0) if unit == "deg" else (0.0, float(size) / 100)
         r = next(x for x in res if x["name"] == name and x["rot_deg"] == d and abs(x["trans_m"] - t) < 1e-9)
@@ -23,8 +23,8 @@ def test_readme_table_matches_json():
 def test_readme_box_table_matches_json():
     res = json.loads((ROOT / "runs/box_fusion.json").read_text())
     text = (ROOT / "README.md").read_text()
-    rows = re.findall(r"^\| (\w+) \| ([\d.]+) (deg|cm) \| (0\.\d{3}) \| (0\.\d{3}) \|$", text, re.M)
-    assert len(rows) == 5
+    rows = re.findall(r"^\| (\w+) \| ([+-]\d+) (deg|cm) \| (0\.\d{3}) \| (0\.\d{3}) \|$", text, re.M)
+    assert len(rows) == 10 == len({r[:3] for r in rows})
     for name, size, unit, near, far in rows:
         d, t = (float(size), 0.0) if unit == "deg" else (0.0, float(size) / 100)
         got = [f'{r["hit_mean"]:.3f}' for r in res["results"]
@@ -104,7 +104,7 @@ def test_readme_ground_share_matches_json():
 
 def test_readme_summary_rotation_range_matches_json():
     res = json.loads((ROOT / "runs/calib_sensitivity.json").read_text())["results"]
-    d = [v for r in res if r["rot_deg"] == 1.0 and r["name"] in ("yaw", "pitch") for v in r["disp_px_mean_by_depth"]]
+    d = [v for r in res if abs(r["rot_deg"]) == 1.0 and r["name"] in ("yaw", "pitch") for v in r["disp_px_mean_by_depth"]]
     assert f"moves projected LiDAR points {min(d):.1f}-{max(d):.1f} px at every depth" in (ROOT / "README.md").read_text()
 
 
@@ -150,3 +150,49 @@ def test_readme_near_edge_counts_match_drive_stats():
     k10, k = "near_edge_points_in_image_mean_every_10th_frame", "near_edge_points_in_image_mean"
     want = f'{a[k10]:.0f} per frame vs {b[k10]:.0f} in 0060 on every 10th frame, {a[k]:.0f} vs {b[k]:.0f} over all frames'
     assert want in (ROOT / "README.md").read_text(), want
+
+
+def _row(res, name, size, far=None):
+    d, t = (0.0, size) if name.startswith("t") else (size, 0.0)
+    return next(r for r in res if r["name"] == name and r["rot_deg"] == d and abs(r["trans_m"] - t) < 1e-9
+                and (far is None or (r["range_m"][0] == 20) == far))
+
+
+def test_readme_signed_edge_score_text_matches_json():
+    res = json.loads((ROOT / "runs/calib_sensitivity.json").read_text())["results"]
+    text = (ROOT / "README.md").read_text()
+    w = lambda name, size: f'{_row(res, name, size)["frac_frames_score_worse"] * 100:.0f} %'
+    s = lambda size: f'{_row(res, "pitch", size)["edge_score_mean"]:.2f} px'
+    for want in (
+        f'worse in {w("yaw", 1)} of the frames of drive 0005 at +1 deg of yaw and in {w("yaw", -1)} at -1 deg',
+        f'{w("pitch", 1)} at +1 deg, {w("pitch", -1)} at -1 deg, so a -1 deg pitch error',
+        f'worse in {w("yaw", 1)} of frames at +1 deg and {w("yaw", -1)} at -1 deg',
+        f'{w("tx", 0.1)} at +10 cm and {w("tx", -0.1)} at -10 cm',
+        f'worse in {w("pitch", 1)} and {w("ty", -0.1)} of frames; points moved down',
+        f'(-1 deg of pitch, +10 cm of ty) in {w("pitch", -1)} and {w("ty", 0.1)}.',
+        f'worse in at least {w("yaw", -1)} of frames, table at the top',
+    ):
+        assert want in text, want
+    none = next(r for r in res if r["kind"] == "none")
+    assert f'falls from {none["edge_score_mean"]:.2f} px at the true calibration to {s(-1)} at -1 deg' in text
+    assert all(abs(_row(res, "roll", d)["edge_rise_pct_mean"]) < 5 for d in (1, -1))
+    assert _row(res, "pitch", -1)["edge_score_mean"] < none["edge_score_mean"] < _row(res, "pitch", 1)["edge_score_mean"]
+    offset = json.loads((ROOT / "runs/recover_calib.json").read_text())["kitti_calib_offset_found"]["pitch_deg"]
+    assert offset == -0.8 and "0.8 deg off KITTI's on the negative side" in text
+
+
+def test_readme_signed_box_text_matches_json():
+    res = json.loads((ROOT / "runs/box_fusion.json").read_text())["results"]
+    text = (ROOT / "README.md").read_text()
+    far = lambda name, size: _row(res, name, size, True)["hit_mean"] * 100
+    dz = lambda size, is_far: _row(res, "pitch", size, is_far)["depth_err_median_m"]
+    none_near = next(r for r in res if r["kind"] == "none" and r["range_m"][0] == 0)["depth_err_median_m"]
+    assert f'{far("yaw", 1):.1f}' == f'{far("yaw", -1):.1f}' == "82.4"
+    assert min(far(n, d) for n in ("yaw", "pitch", "roll") for d in (1, -1)) == far("pitch", -1)
+    for want in (
+        f'keep {far("yaw", 1):.1f} % of their LiDAR points inside their camera box (+2 deg: {far("yaw", 2):.1f} %, -2 deg: {far("yaw", -2):.1f} %)',
+        f'pitch at -1 deg: {far("pitch", -1):.1f} %',
+        f'{100 - far("yaw", 2):.0f} % (+2 deg) or {100 - far("yaw", -2):.0f} % (-2 deg)',
+        f'at -1 deg of pitch it is {dz(-1, True):.2f} m for far objects, while for objects under 20 m it rises from {none_near:.2f} to {dz(-1, False):.2f} m',
+    ):
+        assert want in text, want

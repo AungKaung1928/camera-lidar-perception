@@ -2,7 +2,7 @@
 # Fetch KITTI raw 2011_09_26 calib + drives, check sha256, unzip.
 #   scripts/download_kitti.sh [OUT] [DRIVE ...]     OUT default data/kitti, DRIVE default 0005 (646 MB)
 #   scripts/download_kitti.sh data/kitti 0002 0060  the extra drives of scripts/score_optimum.py
-#   DRY_RUN=1 scripts/download_kitti.sh data/kitti 0001   print URL, bytes and sha256, fetch nothing
+#   DRY_RUN=1 scripts/download_kitti.sh data/kitti 0001   print URL, sha256 and bytes, fetch nothing
 # Drive 0005 also gets its tracklets. Known drives and sizes: data/MANIFEST.md.
 set -euo pipefail
 OUT=${1:-data/kitti}
