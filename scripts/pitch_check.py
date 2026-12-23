@@ -1,0 +1,150 @@
+"""Why does the edge check miss -1 deg of pitch, and does a capped distance repair it?
+
+    pitch_check.py diagnose --drives .../0005_sync              -> runs/pitch_diagnose.json
+    pitch_check.py tune --drives .../0005_sync                  -> runs/pitch_tune.json      (chooses edges and cap)
+    pitch_check.py decide --drives ... --edges ring --cap 3     -> runs/pitch_decide.json    (today against the choice)
+
+Rates are shares of frames, with the rule of calib_sensitivity.py: an error is flagged when its score is above the score
+of the true calibration. That rule cannot raise an alarm at 0 deg by construction, so the false alarm reported here is
+the same comparison read the other way: some 1 deg neighbour scores no worse than the true calibration.
+docs/PITCH_PLAN.md holds the decision rule.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from clp.edges import cross_ring_edge_mask, depth_edge_mask, edge_distance_map, edge_score
+from clp.ground import fit_ground_plane, height_above
+from clp.kitti import frame_paths, load_calib, read_image, read_velodyne
+from clp.project import perturb, project
+
+ERRORS = [("yaw", "y", 1.0), ("yaw", "y", -1.0), ("pitch", "x", 1.0), ("pitch", "x", -1.0), ("roll", "z", 1.0), ("roll", "z", -1.0)]
+NAMES = [f"{n} {d:+.0f}" for n, _, d in ERRORS]
+CAPS = [2, 3, 5, 8, 12, 20, None]
+PITCH = [-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0]
+HEIGHTS = [("below 0.3 m", -np.inf, 0.3), ("0.3-1.5 m", 0.3, 1.5), ("above 1.5 m", 1.5, np.inf)]
+BLOCK, DRAWS = 10, 2000        # 10 frames = 1 s; neighbouring frames are not independent
+
+
+def frame(ip, vp, edges):
+    img, pts = read_image(ip), read_velodyne(vp)
+    m = depth_edge_mask(pts)
+    if edges == "both":
+        m = m | cross_ring_edge_mask(pts)
+    m &= pts[:, 0] > 0.5
+    return pts, m, edge_distance_map(img), img.shape[1], img.shape[0]
+
+
+def scores(drive, calib, settings):
+    """{(edges, cap): array (frames, 7)}: true calibration first, then ERRORS."""
+    P, R0, Tr = calib
+    out = {s: [] for s in settings}
+    for ip, vp in frame_paths(drive):
+        for edges in sorted({e for e, _ in settings}):
+            pts, m, dmap, w, h = frame(ip, vp, edges)
+            uvs = [project(pts[m], P, R0, perturb(Tr, ax, d), w, h)[0] for _, ax, d in [("", "x", 0.0)] + ERRORS]
+            for e, cap in settings:
+                if e == edges:
+                    out[e, cap].append([edge_score(uv, dmap, cap) for uv in uvs])
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def rates(s):
+    """Flag share per error, and the false-alarm share at the true calibration."""
+    worse = s[:, 1:] > s[:, :1]
+    return worse.mean(0), float((~worse).any(1).mean())
+
+
+def summary(s):
+    r, fa = rates(s)
+    return {"flagged": {n: round(float(v), 4) for n, v in zip(NAMES, r)}, "false_alarm_at_0": round(fa, 4)}
+
+
+def blocks(n):
+    return [np.arange(i, min(i + BLOCK, n)) for i in range(0, n, BLOCK)]
+
+
+def paired(old, new, seed=0):
+    """Difference new - old of the mean rate over drives, 95 % interval over redraws of 1 s blocks inside each drive."""
+    stat = lambda S: np.mean([np.r_[rates(s)[0], rates(s)[1]] for s in S], 0)
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(DRAWS):
+        idx = []
+        for s in old:
+            b = blocks(len(s))
+            idx.append(np.concatenate([b[i] for i in rng.integers(len(b), size=len(b))]))
+        draws.append(stat([s[i] for s, i in zip(new, idx)]) - stat([s[i] for s, i in zip(old, idx)]))
+    lo, hi = np.percentile(draws, [2.5, 97.5], axis=0)
+    o, n = stat(old), stat(new)
+    return {k: {"today": round(float(o[i]), 4), "new": round(float(n[i]), 4), "diff": round(float(n[i] - o[i]), 4),
+                "ci95": [round(float(lo[i]), 4), round(float(hi[i]), 4)]} for i, k in enumerate(NAMES + ["false_alarm_at_0"])}
+
+
+def verdict(p, drives, old, new):
+    """docs/PITCH_PLAN.md: all three conditions."""
+    up = sum(rates(n)[0][3] > rates(o)[0][3] for o, n in zip(old, new))
+    c = {"pitch -1 rises": p["pitch -1"]["ci95"][0] > 0 and up > len(drives) / 2,
+         "no other direction falls": all(p[k]["ci95"][1] >= 0 and p[k]["diff"] >= -0.05 for k in NAMES if k != "pitch -1"),
+         "false alarm does not rise": p["false_alarm_at_0"]["diff"] <= 0}
+    return {**{k: bool(v) for k, v in c.items()}, "drives_with_pitch_-1_up": int(up), "passes": bool(all(c.values()))}
+
+
+def diagnose(drive, calib):
+    P, R0, Tr = calib
+    raw, fixed, far, group, top = [], [], [], [], []
+    z = PITCH.index(0.0)
+    for ip, vp in frame_paths(drive):
+        pts, m, dmap, w, h = frame(ip, vp, "ring")
+        hgt = height_above(pts, fit_ground_plane(pts))[m]
+        d = np.full((len(PITCH), m.sum()), np.nan)
+        for i, a in enumerate(PITCH):
+            uv, _, k = project(pts[m], P, R0, perturb(Tr, "x", a), w, h)
+            q = uv.astype(int)
+            d[i, k] = dmap[q[:, 1], q[:, 0]]
+        always = ~np.isnan(d).any(0)                       # points that stay in the image at every pitch: no crop effect
+        raw.append(np.nanmean(d, 1))
+        fixed.append(d[:, always].mean(1))
+        t = d[z][~np.isnan(d[z])]
+        far.append([(t > 10).mean(), t[t > 10].sum() / t.sum()])
+        g = [always & (hgt >= lo) & (hgt < hi) for _, lo, hi in HEIGHTS]
+        group.append([[x.sum(), *(d[:, x].sum(1))] for x in g])
+        top.append((dmap < 0.5).mean())
+    raw, fixed, far, group = map(np.array, (raw, fixed, far, group))
+    tot = group.sum(0)
+    lst = lambda a: [round(float(x), 3) for x in a]
+    return {"drive": Path(drive).name, "n_frames": len(raw), "pitch_deg": PITCH, "score_mean": lst(raw.mean(0)),
+            "score_mean_fixed_points": lst(fixed.mean(0)), "frames_worse": lst((raw > raw[:, [z]]).mean(0)),
+            "frames_worse_fixed_points": lst((fixed > fixed[:, [z]]).mean(0)),
+            "points_over_10px": {"share_of_points": round(float(far[:, 0].mean()), 3), "share_of_score": round(float(far[:, 1].mean()), 3)},
+            "score_change_by_height_above_ground": {n: {"share_of_points": round(float(tot[i, 0] / tot[:, 0].sum()), 3),
+                                                        "px_per_point": lst((tot[i, 1:] - tot[i, 1 + z]) / tot[i, 0])}
+                                                    for i, (n, _, _) in enumerate(HEIGHTS)}}
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["diagnose", "tune", "decide"])
+    ap.add_argument("--drives", nargs="+", required=True)
+    ap.add_argument("--calib", required=True)
+    ap.add_argument("--edges", choices=["ring", "both"], default="ring")
+    ap.add_argument("--cap", type=float)
+    a = ap.parse_args()
+    calib = load_calib(a.calib)
+    if a.mode == "diagnose":
+        res = diagnose(a.drives[0], calib)
+    elif a.mode == "tune":
+        s = scores(a.drives[0], calib, [(e, c) for e in ("ring", "both") for c in CAPS])
+        res = {"drive": Path(a.drives[0]).name, "n_frames": len(next(iter(s.values()))),
+               "rows": [{"edges": e, "cap_px": c, **summary(v)} for (e, c), v in s.items()]}
+    else:
+        both = [scores(d, calib, [("ring", None), (a.edges, a.cap)]) for d in a.drives]
+        old, new = ([s[k] for s in both] for k in (("ring", None), (a.edges, a.cap)))
+        p = paired(old, new)
+        res = {"today": {"edges": "ring", "cap_px": None}, "new": {"edges": a.edges, "cap_px": a.cap}, "block_frames": BLOCK,
+               "drives": {Path(d).name: {"n_frames": len(o), "today": summary(o), "new": summary(n)} for d, o, n in zip(a.drives, old, new)},
+               "mean_over_drives": p, "verdict": verdict(p, a.drives, old, new)}
+    Path(f"runs/pitch_{a.mode}.json").write_text(json.dumps(res, indent=1) + "\n")
+    print(json.dumps(res, indent=1))

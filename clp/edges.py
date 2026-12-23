@@ -24,13 +24,17 @@ def edge_distance_map(img_bgr, lo=100, hi=200):
     return cv2.distanceTransform((edges == 0).astype(np.uint8), cv2.DIST_L2, 3)
 
 
-def edge_score(uv, dist_map):
-    """Mean distance (px) from projected depth-edge points to image edges; lower = aligned."""
+def edge_score(uv, dist_map, cap=None):
+    """Mean distance (px) from projected depth-edge points to image edges; lower = aligned.
+
+    cap: count no point as farther than this (px). A point far from every image edge has no
+    match, and its distance only says how empty that part of the image is."""
     if len(uv) == 0:
         return float("nan")
     u = uv[:, 0].astype(int)
     v = uv[:, 1].astype(int)
-    return float(dist_map[v, u].mean())
+    d = dist_map[v, u]
+    return float((d if cap is None else np.minimum(d, cap)).mean())
 
 
 def ring_ids(points):
