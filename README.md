@@ -30,7 +30,7 @@ What it says:
 
 ## Object level
 
-`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
+`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 14 of the drive's 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each; frames where a box corner is behind the camera or left of or above the image are skipped, which leaves one car out entirely). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
 
 | error | size | points kept, objects < 20 m | points kept, objects >= 20 m |
 |---|---|---|---|
@@ -40,7 +40,7 @@ What it says:
 | tx | 10 cm | 0.997 | 0.995 |
 | ty | 20 cm | 0.972 | 0.943 |
 
-Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % of a far object's points fall outside. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at 1 deg of pitch, because points slide onto the road or the background. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (15 objects), so read them as 15 objects, not 668 samples.
+Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % of a far object's points fall outside. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects (background points inside a loose box) and 3.46 m off at 1 deg of pitch, because points slide onto the road or the background. Rows are in `runs/box_fusion.json`; the 668 object-frames are correlated (14 objects), so read them as 14 objects, not 668 samples.
 
 ## Recovering the error without labels
 
@@ -85,7 +85,7 @@ Where does the parked-scene offset come from? Keeping only edge points closer th
 | 0002 | 10.4 | 0.01 +- 0.84 | -0.97 +- 0.48 |
 | 0060 | 0.0 | 0.00 +- 0.00 | -0.20 +- 0.00 |
 
-Near points alone put the parked scene and drive 0005 within 0.2 deg of KITTI's calibration, so in those scenes the far edge points (hedges, trees) caused the offset. On the fast drive 0002 near-only is worse: it scatters by 0.5-0.8 deg between subsets. That drive is not short of near edge points (316 per frame on average vs 198 in 0060).
+Near points alone put the parked scene and drive 0005 within 0.2 deg of KITTI's calibration, so in those scenes the far edge points (hedges, trees) caused the offset. On the fast drive 0002 near-only is worse: it scatters by 0.5-0.8 deg between subsets. That drive is not short of near edge points (in the image, 316 per frame vs 198 in 0060 on every 10th frame, 263 vs 186 over all frames; `runs/drive_stats.json`).
 
 Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the camera trigger time using the OXTS speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
 
@@ -167,6 +167,7 @@ S --drives $(D 0005 0002 0060 0001) --edges both --min-height 0.3 --out runs/sco
 S --drives $(D 0005 0002 0060 0001 0017) --edges oriented --out runs/score_optimum_oriented.json
 S --drives $(D 0013) --edges oriented --out runs/heldout_0013_oriented.json
 PYTHONPATH=. python scripts/ground_share.py --calib $K --drives $(D 0005 0060 0002 0001)  # runs/ground_share.json
+PYTHONPATH=. python scripts/drive_stats.py --calib $K --drives $(D 0005 0002 0060 0001 0017 0013)  # runs/drive_stats.json: speeds, near edge point counts
 ```
 
 The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
@@ -177,7 +178,7 @@ The sweep takes about 45 s on 2 CPU threads and rewrites `runs/calib_sensitivity
 - `clp/tracklets.py`: tracklet XML reader, point-in-3D-box, box corners.
 - `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
 - `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
-- `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic.
+- `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic; `scripts/drive_stats.py`: the drive speeds and near edge point counts quoted above.
 - `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, edge cases (empty cloud, points behind the camera, image border, degenerate calibration), the grid search on a synthetic rectangle, the download checksum table against `data/MANIFEST.md`, and every README table checked against its JSON.
 
 ## Limits

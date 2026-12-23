@@ -112,3 +112,41 @@ def test_readme_heldout_0013_matches_json():
     d = json.loads((ROOT / "runs/heldout_0013_oriented.json").read_text())["drives"][0]
     row = f"| 0013 | {d['yaw_mean']:.2f} +- {d['yaw_std']:.2f} | {d['pitch_mean']:.2f} +- {d['pitch_std']:.2f} |"
     assert row in (ROOT / "README.md").read_text()
+
+
+def test_readme_object_counts_match_json():
+    res = json.loads((ROOT / "runs/box_fusion.json").read_text())
+    text = (ROOT / "README.md").read_text()
+    by_type = ", ".join(f"{n} {t.lower()}" for t, n in sorted(res["instances_by_type"].items(), key=lambda kv: -kv[1]))
+    assert (f'{res["n_instances"]} object-frames from {res["n_objects"]} of the drive\'s '
+            f'{res["n_tracklets_in_file"]} tracked objects: {by_type};') in text
+    assert f'({res["n_objects"]} objects), so read them as {res["n_objects"]} objects, not {res["n_instances"]} samples' in text
+
+
+def _drive_stats():
+    return {re.search(r"drive_(\d{4})", k).group(1): v
+            for k, v in json.loads((ROOT / "runs/drive_stats.json").read_text())["drives"].items()}
+
+
+def test_readme_speeds_and_frame_counts_match_drive_stats():
+    st = _drive_stats()
+    text = (ROOT / "README.md").read_text()
+    rows = re.findall(r"^\| (\d{4}) \| ([\d.]+) \| -?[\d.]+ \+- ", text, re.M)      # every table row with a speed column
+    assert len(rows) == 14
+    for d, speed in rows:
+        assert f'{st[d]["speed_mean_mps"]:.1f}' == speed, d
+    assert f'2011_09_26_0001 ({st["0001"]["n_frames"]} frames, {st["0001"]["speed_mean_mps"]:.1f} m/s' in text
+    assert f'0013 ({st["0013"]["n_frames"]} frames, {st["0013"]["speed_mean_mps"]:.1f} m/s)' in text
+    assert f'all {st["0005"]["n_frames"]} frames' in text
+    manifest = (ROOT / "data/MANIFEST.md").read_text()
+    n = [st[d]["n_frames"] for d in ("0002", "0060", "0001", "0017", "0013")]
+    assert f'({n[0]}, {n[1]}, {n[2]}, {n[3]} and {n[4]} frames)' in manifest
+    assert f'{st["0005"]["n_frames"]} image_02 frames' in manifest
+
+
+def test_readme_near_edge_counts_match_drive_stats():
+    st = _drive_stats()
+    a, b = st["0002"], st["0060"]
+    k10, k = "near_edge_points_in_image_mean_every_10th_frame", "near_edge_points_in_image_mean"
+    want = f'{a[k10]:.0f} per frame vs {b[k10]:.0f} in 0060 on every 10th frame, {a[k]:.0f} vs {b[k]:.0f} over all frames'
+    assert want in (ROOT / "README.md").read_text(), want
