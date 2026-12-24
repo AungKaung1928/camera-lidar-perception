@@ -1,0 +1,228 @@
+{
+ "drive": "2011_09_26_drive_0005_sync",
+ "n_frames": 154,
+ "single_frame": [
+  {
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 0.9481,
+    "pitch +1": 0.9286,
+    "pitch -1": 0.4481,
+    "roll +1": 0.7143,
+    "roll -1": 0.7273
+   },
+   "false_alarm_at_0": 0.7662
+  },
+  {
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 0.961,
+    "roll -1": 0.9935
+   },
+   "false_alarm_at_0": 0.0455
+  }
+ ],
+ "rows": [
+  {
+   "window_frames": 5,
+   "how": "mean",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 0.9667,
+    "pitch +1": 0.9333,
+    "pitch -1": 0.4333,
+    "roll +1": 0.7467,
+    "roll -1": 0.7267
+   },
+   "false_alarm_at_0": 0.7533
+  },
+  {
+   "window_frames": 10,
+   "how": "mean",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 0.9862,
+    "pitch +1": 0.9379,
+    "pitch -1": 0.4207,
+    "roll +1": 0.7103,
+    "roll -1": 0.7103
+   },
+   "false_alarm_at_0": 0.7586
+  },
+  {
+   "window_frames": 20,
+   "how": "mean",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 0.9704,
+    "pitch -1": 0.3926,
+    "roll +1": 0.8,
+    "roll -1": 0.7704
+   },
+   "false_alarm_at_0": 0.6815
+  },
+  {
+   "window_frames": 5,
+   "how": "vote",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 0.96,
+    "pitch +1": 0.9333,
+    "pitch -1": 0.4467,
+    "roll +1": 0.7267,
+    "roll -1": 0.7333
+   },
+   "false_alarm_at_0": 0.7533
+  },
+  {
+   "window_frames": 10,
+   "how": "vote",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 0.9862,
+    "pitch +1": 0.9448,
+    "pitch -1": 0.4345,
+    "roll +1": 0.6828,
+    "roll -1": 0.7172
+   },
+   "false_alarm_at_0": 0.7586
+  },
+  {
+   "window_frames": 20,
+   "how": "vote",
+   "edges": "ring",
+   "cap_px": null,
+   "win_px": null,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 0.9778,
+    "pitch -1": 0.4296,
+    "roll +1": 0.6889,
+    "roll -1": 0.7704
+   },
+   "false_alarm_at_0": 0.7111
+  },
+  {
+   "window_frames": 5,
+   "how": "mean",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  },
+  {
+   "window_frames": 10,
+   "how": "mean",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  },
+  {
+   "window_frames": 20,
+   "how": "mean",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  },
+  {
+   "window_frames": 5,
+   "how": "vote",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  },
+  {
+   "window_frames": 10,
+   "how": "vote",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  },
+  {
+   "window_frames": 20,
+   "how": "vote",
+   "edges": "both",
+   "cap_px": 12,
+   "win_px": 13,
+   "flagged": {
+    "yaw +1": 1.0,
+    "yaw -1": 1.0,
+    "pitch +1": 1.0,
+    "pitch -1": 1.0,
+    "roll +1": 1.0,
+    "roll -1": 1.0
+   },
+   "false_alarm_at_0": 0.0
+  }
+ ]
+}
