@@ -12,7 +12,10 @@ KITTI raw, CC BY-NC-SA 3.0, not in this repo. `scripts/download_kitti.sh` holds 
 | 2011_09_26_drive_0001_sync.zip | 458643963 | 7827a821ddc0a973bdf66de3a005a8825bd37c304aa9750f3c018f80d5b18458 |
 | 2011_09_26_drive_0017_sync.zip | 469598656 | 792f24729601cf317c473f36b82d61307352bdbaef330f9941b51f9e3b5a65e8 |
 | 2011_09_26_drive_0013_sync.zip | 630044598 | d95ebbda58ab7c4fc096a6393f557ff88455999d91dda2952c7296e6cb3c9faa |
+| 2011_09_26_drive_0046_sync.zip | 486623395 | a41025711e945542a67f11da363c347ab973f55d86184f48169a1c917b0436a1 |
 
 Drives 0002, 0060, 0001, 0017 and 0013 (77, 78, 108, 114 and 144 frames) are used only by scripts/score_optimum.py, scripts/ground_share.py and scripts/drive_stats.py. They are fetched on request: `scripts/download_kitti.sh data/kitti 0002 0060 0001 0017 0013`; the default is drive 0005 only.
 
 Drive 0005 sync: 154 image_02 frames, 154 Velodyne scans.
+
+Drive 0046 (125 frames) is used only by the third pitch repair (`scripts/pitch_check.py decide --fresh`, docs/PITCH_PLAN_3.md). Its checksum is the one of the file as downloaded on 2026-12-24; KITTI publishes none.

@@ -17,7 +17,8 @@ ebba5c778893e0d564c261699bcbf10093722df5a3c7e69ab7b7ddaa7637893d 319776816 2011_
 ec2c400397df24cf6c6d26d0b4e3bbe17793f509d8e0aad775e20601f90455e9 298725765 2011_09_26_drive_0060_sync.zip
 7827a821ddc0a973bdf66de3a005a8825bd37c304aa9750f3c018f80d5b18458 458643963 2011_09_26_drive_0001_sync.zip
 792f24729601cf317c473f36b82d61307352bdbaef330f9941b51f9e3b5a65e8 469598656 2011_09_26_drive_0017_sync.zip
-d95ebbda58ab7c4fc096a6393f557ff88455999d91dda2952c7296e6cb3c9faa 630044598 2011_09_26_drive_0013_sync.zip'
+d95ebbda58ab7c4fc096a6393f557ff88455999d91dda2952c7296e6cb3c9faa 630044598 2011_09_26_drive_0013_sync.zip
+a41025711e945542a67f11da363c347ab973f55d86184f48169a1c917b0436a1 486623395 2011_09_26_drive_0046_sync.zip'
 
 FILES=(2011_09_26_calib.zip)
 for d in "$@"; do
@@ -25,7 +26,7 @@ for d in "$@"; do
   [ "$d" = 0005 ] && FILES+=(2011_09_26_drive_0005_tracklets.zip)
 done
 for f in "${FILES[@]}"; do
-  grep -q " $f\$" <<<"$SUMS" || { echo "unknown drive, no checksum for $f (known: 0005 0002 0060 0001 0017 0013)" >&2; exit 2; }
+  grep -q " $f\$" <<<"$SUMS" || { echo "unknown drive, no checksum for $f (known: 0005 0002 0060 0001 0017 0013 0046)" >&2; exit 2; }
 done
 url() { case $1 in *_calib.zip) echo "$B/$1" ;; *) echo "$B/${1%_*}/$1" ;; esac; }
 

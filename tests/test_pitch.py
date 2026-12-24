@@ -149,3 +149,76 @@ def test_second_decision_table_and_verdict_match_json():
     assert f"goes unnoticed in {pc(p['false_alarm_at_0']['new'])} % of the frames of a moving drive" in TEXT
     best = min((r for r in load("tune_local")["rows"] if r["win_px"] is not None), key=lambda r: r["false_alarm_at_0"])
     assert f"in {pc(best['flagged']['pitch -1'])} % of the frames there, with a false alarm of {100 * best['false_alarm_at_0']:.1f} %" in TEXT
+
+
+def test_window_joins_frames_and_keeps_a_bias():
+    from scripts.pitch_check import confirm, windowed
+    s = _scores(20)
+    k = 1 + NAMES.index("pitch -1")
+    s[::3, k] = 0.9                                     # every third frame misses it by a little: noise
+    assert rates(s)[0][k - 1] < 0.7
+    for how in ("mean", "vote"):
+        w = windowed(s, 10, how)
+        assert w.shape == (11, 7) and rates(w)[0][k - 1] == 1.0 and rates(w)[1] == 0.0
+        assert confirm(s[9:], w)["passes"]
+    b = _scores(20)
+    b[::3, k], b[1::3, k] = 0.0, 0.0                    # two of three frames prefer the error: a bias, the window makes it worse
+    for how in ("mean", "vote"):
+        w = windowed(b, 10, how)
+        assert rates(w)[0][k - 1] == 0.0 and not confirm(b[9:], w)["passes"]
+
+
+def test_third_plan_and_tuning_match_json():
+    plan = (ROOT / "docs/PITCH_PLAN_3.md").read_text()
+    t = load("tune_window")
+    local = [r for r in t["rows"] if r["edges"] == "both"]
+    ring = [r["false_alarm_at_0"] for r in t["rows"] if r["edges"] == "ring"]
+    assert len(local) == 6 and all(r["false_alarm_at_0"] == 0.0 for r in local)       # the tie the plan describes
+    single = {r["edges"]: r["false_alarm_at_0"] for r in t["single_frame"]}
+    assert f"(false alarm {100 * min(ring):.0f} to {100 * max(ring):.0f} %, single frame {100 * single['ring']:.0f} %;" in plan
+    assert f"0 % false alarm (single frame {100 * single['both']:.1f} %)" in plan
+    assert "**second candidate's score, mean, N = 10 frames (1 s at 10 Hz)**" in plan
+    assert load("decide_window")["new"] == {"edges": "both", "cap_px": 12.0, "win_px": 13, "window_frames": 10, "how": "mean"}
+    assert "486,623,395 bytes" in plan and "| 2011_09_26_drive_0046_sync.zip | 486623395 |" in (ROOT / "data/MANIFEST.md").read_text()
+
+
+def test_third_decision_tables_and_verdict_match_json():
+    d = load("decide_window")
+    p = d["mean_over_deciding_drives"]
+    pc = lambda x: f"{100 * x:.0f}"
+    for k, v in p.items():
+        label = "false alarm at 0 deg" if k.startswith("false") else f"{k} deg"
+        assert (f"| {label} | {pc(v['today'])} | {pc(v['new'])} | {100 * v['diff']:+.0f} "
+                f"({100 * v['ci95'][0]:+.0f} to {100 * v['ci95'][1]:+.0f}) |") in TEXT, k
+    lab = {"decides": "", "fresh": " (fresh)", "parked": " (parked)"}
+    for name, v in d["drives"].items():
+        t, n = v["today"], v["new"]
+        row = f"| {name.split('_')[4]}{lab[v['role']]} | " + " | ".join(
+            f"{pc(a)} → {pc(b)}" for a, b in [(t["flagged"][k], n["flagged"][k]) for k in ("pitch +1", "pitch -1", "roll +1")]
+            + [(t["false_alarm_at_0"], n["false_alarm_at_0"])]) + " |"
+        assert row in TEXT, row
+        assert v["n_decisions"] == v["n_frames"] - 9
+    assert [v["role"] for v in d["drives"].values()] == ["decides"] * 3 + ["fresh"] + ["parked"] * 2
+    v, f = d["verdict"], d["drives"]["2011_09_26_drive_0046_sync"]
+    assert (v["pitch -1 rises"], v["no other direction falls"], v["false alarm does not rise"], v["passes"]) == (True, False, True, False)
+    assert d["fresh"]["2011_09_26_drive_0046_sync"]["passes"] is True and d["passes"] is False and "**It failed as well**" in TEXT
+    assert p["roll +1"]["ci95"][1] < 0 and p["roll +1"]["diff"] < -0.05                   # the one direction that breaks condition 2
+    assert all(p[k]["ci95"][1] >= 0 and p[k]["diff"] >= -0.05 for k in NAMES if k not in ("roll +1", "pitch -1"))
+    r2 = d["drives"]["2011_09_26_drive_0002_sync"]
+    assert f"it stronger: {pc(r2['today']['flagged']['roll +1'])} → {pc(r2['new']['flagged']['roll +1'])} %" in TEXT
+    assert f"rises on {v['drives_with_pitch_-1_up']} of 3 drives" in TEXT
+    assert f"drops from {pc(p['false_alarm_at_0']['today'])} to {pc(p['false_alarm_at_0']['new'])} %" in TEXT
+    assert f"0046 ({f['n_frames']} frames, {f['speed_mean_mps']:.1f} m/s, same day and calibration)" in TEXT and f["speed_mean_mps"] >= 1.0
+    assert (f"flagged in at least {pc(min(f['new']['flagged'].values()))} % of the decisions, "
+            f"false alarm {pc(f['today']['false_alarm_at_0'])} → {pc(f['new']['false_alarm_at_0'])} %") in TEXT
+    assert f"1 deg error in {pc(p['false_alarm_at_0']['new'])} % of the decisions" in TEXT
+    rows = [r for r in d["not_deciding_other_settings"] if r["edges"] == "both" and r["how"] == "mean"]
+    assert [r["window_frames"] for r in rows] == [1, 5, 10, 20, 30]
+    for r in rows:
+        m = r["mean_over_deciding_drives"]
+        assert (f"| {r['window_frames']} | " + " | ".join(pc(m[k]) for k in ("pitch +1", "pitch -1", "roll +1", "false_alarm_at_0"))
+                + f" | {pc(r['fresh_0046']['false_alarm_at_0'])} |") in TEXT
+        assert 0.6 < m["roll +1"] < 0.72                                                  # "about two thirds at every length"
+    second = load("decide_local")["mean_over_deciding_drives"]                            # 1 frame = the second repair
+    assert all(abs(rows[0]["mean_over_deciding_drives"][k] - second[k]["new"]) < 2e-4 for k in second)
+    assert rows[2]["mean_over_deciding_drives"] == {k: x["new"] for k, x in p.items()}

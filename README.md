@@ -5,7 +5,7 @@ How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can 
 In short:
 - 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.6 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
 - With 1 deg of yaw error of either sign, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (+2 deg: 58.9 %, -2 deg: 56.9 %). The worst 1 deg case is pitch at -1 deg: 76.3 %.
-- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. Two repairs chosen on this drive [failed their rule on three others](#why--1-deg-of-pitch-is-missed). As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
+- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. Three repairs chosen on this drive [failed their rule on three others](#why--1-deg-of-pitch-is-missed); the third, a 1 s window of frames, passes on one fresh drive and still fails the rule. As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
 
 Correction (2026-12-23): until this date both sweeps injected positive errors only, and this README said the edge check flags 1 deg of yaw in every frame. That holds for +1 deg, not for -1 deg. Both signs are now in the run files; the positive rows did not change.
 
@@ -101,6 +101,48 @@ The idea comes from the two findings above. A point without a matching image edg
 - It is closer than the first repair: the weaker pitch direction is at 70 % (today 55 %, first repair 34 %). But at least one 1 deg error still goes unnoticed in 59 % of the frames of a moving drive, so it is not a usable alarm on single frames.
 - What this says about the cause: removing the density trend makes the two pitch signs more equal, so the trend is a real part of the bias. It does not create a strong pitch signal. Object tops are located only to about 0.4 deg (the spacing of the lasers, about 5 px), and that is close to the size of the error that should be detected.
 - These drives were not fresh: the first repair had been scored on them before this one was designed.
+
+### Third repair: one decision from a window of frames
+
+Added 2026-12-24 (`runs/pitch_tune_window.json`, `runs/pitch_decide_window.json`, rule in [docs/PITCH_PLAN_3.md](docs/PITCH_PLAN_3.md), written before any drive other than 0005 was scored). **It failed as well**, on the same condition as the second repair, so the check is still unchanged.
+
+The idea: what is left of the edge-density effect depends on the scene of each frame, and a calibration error is the same in every frame. So the scores of the second repair are averaged over 10 frames in a row (1 s at 10 Hz) before they are compared. On drive 0005 every window length from 5 to 20 frames gives 0 % false alarm, so 0005 could not choose the length; 10 frames was fixed without data before the other drives were scored. "Today" is the single-frame check in the frames in which the window has an answer. Mean of 0001, 0002 and 0013:
+
+| error | today | window of 10 | change (95 % interval) |
+|---|---|---|---|
+| yaw +1 deg | 84 | 98 | +14 (+7 to +21) |
+| yaw -1 deg | 91 | 100 | +9 (+6 to +13) |
+| pitch +1 deg | 84 | 82 | -3 (-16 to +10) |
+| pitch -1 deg | 55 | 88 | +33 (+16 to +49) |
+| roll +1 deg | 81 | 68 | -13 (-26 to -1) |
+| roll -1 deg | 34 | 80 | +45 (+33 to +58) |
+| false alarm at 0 deg | 87 | 47 | -40 (-52 to -28) |
+
+| drive | pitch +1 deg | pitch -1 deg | roll +1 deg | false alarm |
+|---|---|---|---|---|
+| 0001 | 100 → 68 | 39 → 85 | 97 → 85 | 87 → 41 |
+| 0002 | 100 → 79 | 31 → 79 | 62 → 25 | 94 → 90 |
+| 0013 | 53 → 98 | 95 → 100 | 84 → 94 | 81 → 11 |
+| 0046 (fresh) | 42 → 100 | 83 → 100 | 50 → 91 | 91 → 9 |
+| 0060 (parked) | 100 → 100 | 0 → 100 | 1 → 100 | 100 → 0 |
+| 0017 (parked) | 100 → 100 | 0 → 100 | 0 → 100 | 100 → 0 |
+
+- Part A (the rule of the first two repairs, on 0001, 0002 and 0013) fails on condition 2: roll +1 deg falls by more than 5 points and its interval is below 0. The cause is one drive. On 0002 the second repair's score prefers +1 deg of roll in most frames, and averaging a preference that is there in most frames makes it stronger: 62 → 25 %. Pitch -1 deg rises on 3 of 3 drives, pitch +1 deg no longer falls by more than its noise, and the false alarm drops from 87 to 47 %.
+- Part B, a fresh drive: 0046 (125 frames, 3.7 m/s, same day and calibration) was downloaded for this test and chosen by file size before any of its frames were opened. No earlier score of this repo had been run on it. It passes all three of its conditions: every error is flagged in at least 91 % of the decisions, false alarm 91 → 9 %. Both parts were required, so the candidate fails.
+- It is one fresh drive, and a slow one. The three faster drives still miss at least one 1 deg error in 47 % of the decisions.
+- A window answers later: 10 frames at 10 Hz is 1 s before the first answer, and a sudden change of the calibration is seen with that delay.
+
+The other window lengths were written to the same run file and do **not** decide (second repair's score, mean over the window; 1 frame = the second repair itself, all frames):
+
+| frames | pitch +1 deg | pitch -1 deg | roll +1 deg | false alarm | false alarm, fresh 0046 |
+|---|---|---|---|---|---|
+| 1 | 70 | 84 | 67 | 59 | 26 |
+| 5 | 77 | 87 | 67 | 52 | 12 |
+| 10 | 82 | 88 | 68 | 47 | 9 |
+| 20 | 85 | 95 | 68 | 44 | 7 |
+| 30 | 91 | 100 | 67 | 41 | 0 |
+
+A longer window lowers the false alarm, but roll +1 deg stays at about two thirds at every length: that part is a bias on drive 0002, and a bias does not average out.
 
 ## Object level
 
@@ -260,6 +302,9 @@ C tune --drives $(D 0005)                                                       
 C decide --edges both --cap 3 --drives $(D 0001 0002 0013) --parked $(D 0060 0017)  # runs/pitch_decide.json
 C tune --drives $(D 0005) --wins 13 25 38 --tag _local                              # runs/pitch_tune_local.json
 C decide --edges both --cap 12 --win 13 --tag _local --drives $(D 0001 0002 0013) --parked $(D 0060 0017)  # runs/pitch_decide_local.json
+scripts/download_kitti.sh data/kitti 0046                                         # the fresh drive of the third repair, 487 MB
+C tune --drives $(D 0005) --windows 5 10 20 --tag _window                         # runs/pitch_tune_window.json
+C decide --edges both --cap 12 --win 13 --window 10 --how mean --tag _window --drives $(D 0001 0002 0013) --fresh $(D 0046) --parked $(D 0060 0017)  # runs/pitch_decide_window.json, ~2 min
 ```
 
 The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.

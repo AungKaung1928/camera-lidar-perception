@@ -22,7 +22,7 @@ def manifest():
 
 def test_script_checksums_match_manifest():
     table = re.findall(r"(?:^|')([0-9a-f]{64}) (\d+) (\S+\.zip)'?$", SH.read_text(), re.M)
-    assert {f: (sha, size) for sha, size, f in table} == manifest() and len(table) == 8
+    assert {f: (sha, size) for sha, size, f in table} == manifest() and len(table) == 9
 
 
 def test_default_is_drive_0005_with_tracklets():
