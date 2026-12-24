@@ -97,3 +97,24 @@ def test_diagnosis_numbers_match_json():
     moving = [share[k] for k in ("0001", "0002", "0013")]
     assert f"{100 * min(moving):.0f}-{100 * max(moving):.0f} % of the edge points are less than 0.3 m above the ground ({100 * share['0005']:.0f} % on 0005)" in TEXT
     assert all(best[k] == 2.0 for k in ("0005", "0001", "0002", "0013"))
+
+
+def test_local_contrast_cancels_a_trend_and_keeps_a_match():
+    from clp.edges import local_contrast
+    rows = np.arange(80, dtype=np.float32)[:, None] * np.ones((1, 80), np.float32)   # distance grows with the row: a density trend
+    c = local_contrast(0.5 * rows + 7, 13)
+    assert np.abs(c[20:60, 20:60]).max() < 1e-3                                       # constant + linear trend: gone
+    d = np.abs(np.arange(80, dtype=np.float32) - 40)[None, :] * np.ones((80, 1), np.float32)   # one vertical edge at column 40
+    c = local_contrast(d, 13, cap=12)
+    assert c[40, 40] < -5 and c[40, 40] < c[40, 46] < c[40, 53]                       # on the edge: clearly negative, weaker when shifted
+    assert abs(c[40, 70]) < 1e-3                                                      # farther than the cap: no match, counts 0
+
+
+def test_second_choice_follows_the_plan():
+    rows = load("tune_local")["rows"]
+    best = min((r for r in rows if r["win_px"] is not None), key=lambda r: r["false_alarm_at_0"])
+    assert (best["edges"], best["cap_px"], best["win_px"]) == ("both", 12, 13)
+    plan = (ROOT / "docs/PITCH_PLAN_2.md").read_text()
+    today = next(r for r in rows if r["win_px"] is None)
+    assert "**both edge types, cap 12 px, half window 13 px**" in plan
+    assert f"(false alarm {100 * best['false_alarm_at_0']:.1f} % on 0005, today {100 * today['false_alarm_at_0']:.1f} %)" in plan

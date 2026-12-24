@@ -37,6 +37,18 @@ def edge_score(uv, dist_map, cap=None):
     return float((d if cap is None else np.minimum(d, cap)).mean())
 
 
+def local_contrast(dist_map, half_px, cap=None):
+    """Distance map minus its mean over a (2 * half_px + 1) px square: how much closer to an edge a
+    pixel is than its surroundings.
+
+    The plain distance also measures how dense the image edges are around a point, and in a road
+    scene that density changes with the image row (empty sky, busy horizon, smooth road). A constant
+    or linear trend of the distance cancels in the difference; a point on its own edge stays negative."""
+    d = dist_map if cap is None else np.minimum(dist_map, cap)
+    k = 2 * int(half_px) + 1
+    return d - cv2.blur(d, (k, k))
+
+
 def ring_ids(points):
     """Laser ring index per point, from the azimuth wrap-arounds of the ring-by-ring storage."""
     az = np.arctan2(points[:, 1], points[:, 0])
