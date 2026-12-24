@@ -5,7 +5,7 @@ How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can 
 In short:
 - 1 deg of yaw or pitch error moves projected LiDAR points 12.6-15.6 px at every depth (roll: 3-6 px); 10 cm of sideways translation moves them about 10 px under 10 m and under 3 px at 20-40 m.
 - With 1 deg of yaw error of either sign, objects 20 m or farther keep 82.4 % of their LiDAR points inside their camera box (+2 deg: 58.9 %, -2 deg: 56.9 %). The worst 1 deg case is pitch at -1 deg: 76.3 %.
-- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. A repair chosen on this drive [failed on three others](#why--1-deg-of-pitch-is-missed). As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
+- A label-free edge check gets worse in 100 % of the frames of drive 0005 at +1 deg of yaw and in 95 % at -1 deg. For pitch it depends on the sign: 93 % at +1 deg, 45 % at -1 deg, so a -1 deg pitch error goes unnoticed. Two repairs chosen on this drive [failed their rule on three others](#why--1-deg-of-pitch-is-missed). As a calibration estimator it recovers yaw within 0.11 deg on 4 of 5 drives but pitch on only 2 of 5; all three pre-registered held-out drives fail in pitch, including one with an orientation-aware variant.
 
 Correction (2026-12-23): until this date both sweeps injected positive errors only, and this README said the edge check flags 1 deg of yaw in every frame. That holds for +1 deg, not for -1 deg. Both signs are now in the run files; the positive rows did not change.
 
@@ -72,6 +72,35 @@ Per drive, flagged frames (%), today → repair:
 - Likely reason, looked at after the decision: on the three moving drives, 37-64 % of the edge points are less than 0.3 m above the ground (18 % on 0005), and with the capped score these points fit best at +2 deg, the end of the range tried (on 0005 too, but there they are few). This is a correlation, not a tested cause.
 - It works on the two parked drives, but each of them is one scene.
 - Today's check is weaker on other drives than on 0005: on the three moving drives at least one 1 deg error goes unnoticed in 81-91 % of the frames.
+
+### Second repair: remove the edge-density trend
+
+Added 2026-12-24 (`runs/pitch_tune_local.json`, `runs/pitch_decide_local.json`, rule in [docs/PITCH_PLAN_2.md](docs/PITCH_PLAN_2.md), written before the other drives were scored). **It failed too**, on one condition of three, so the check is still unchanged.
+
+The idea comes from the two findings above. A point without a matching image edge measures how many edges are around it, and in a road scene that changes with the image row: empty sky, a busy band at the horizon, smooth road. A pitch error moves points along the rows, so the score follows the band. The repair scores each point with its distance minus the mean distance in a 27 px square around it (`clp.edges.local_contrast`), so a constant or linear trend cancels. Tuned on drive 0005 (both edge types, distance capped at 12 px, half window 13 px), it flags -1 deg of pitch in 100 % of the frames there, with a false alarm of 4.5 %. Same rule and drives as for the first repair, mean of 0001, 0002 and 0013:
+
+| error | today | local contrast | change (95 % interval) |
+|---|---|---|---|
+| yaw +1 deg | 84 | 93 | +10 (+2 to +18) |
+| yaw -1 deg | 90 | 91 | +2 (-4 to +7) |
+| pitch +1 deg | 84 | 70 | -14 (-25 to -5) |
+| pitch -1 deg | 55 | 84 | +29 (+16 to +43) |
+| roll +1 deg | 83 | 67 | -16 (-28 to -4) |
+| roll -1 deg | 35 | 78 | +43 (+33 to +52) |
+| false alarm at 0 deg | 87 | 59 | -28 (-37 to -19) |
+
+| drive | pitch +1 deg | pitch -1 deg | false alarm |
+|---|---|---|---|
+| 0001 | 100 → 64 | 36 → 86 | 88 → 59 |
+| 0002 | 100 → 66 | 34 → 77 | 91 → 75 |
+| 0013 | 53 → 80 | 95 → 90 | 81 → 41 |
+| 0060 (parked) | 100 → 100 | 0 → 100 | 100 → 0 |
+| 0017 (parked) | 100 → 100 | 0 → 100 | 100 → 1 |
+
+- Condition 1 holds (pitch -1 deg rises, on 2 of 3 drives) and condition 3 holds (fewer false alarms). Condition 2 fails: pitch +1 deg and roll +1 deg fall by more than 5 points, and their intervals are below 0.
+- It is closer than the first repair: the weaker pitch direction is at 70 % (today 55 %, first repair 34 %). But at least one 1 deg error still goes unnoticed in 59 % of the frames of a moving drive, so it is not a usable alarm on single frames.
+- What this says about the cause: removing the density trend makes the two pitch signs more equal, so the trend is a real part of the bias. It does not create a strong pitch signal. Object tops are located only to about 0.4 deg (the spacing of the lasers, about 5 px), and that is close to the size of the error that should be detected.
+- These drives were not fresh: the first repair had been scored on them before this one was designed.
 
 ## Object level
 
@@ -229,6 +258,8 @@ C() { PYTHONPATH=. python scripts/pitch_check.py "$@" --calib $K; }
 C diagnose --drives $(D 0005 0001 0002 0013 0060 0017)                            # runs/pitch_diagnose.json
 C tune --drives $(D 0005)                                                         # runs/pitch_tune.json
 C decide --edges both --cap 3 --drives $(D 0001 0002 0013) --parked $(D 0060 0017)  # runs/pitch_decide.json
+C tune --drives $(D 0005) --wins 13 25 38 --tag _local                              # runs/pitch_tune_local.json
+C decide --edges both --cap 12 --win 13 --tag _local --drives $(D 0001 0002 0013) --parked $(D 0060 0017)  # runs/pitch_decide_local.json
 ```
 
 The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.

@@ -118,3 +118,34 @@ def test_second_choice_follows_the_plan():
     today = next(r for r in rows if r["win_px"] is None)
     assert "**both edge types, cap 12 px, half window 13 px**" in plan
     assert f"(false alarm {100 * best['false_alarm_at_0']:.1f} % on 0005, today {100 * today['false_alarm_at_0']:.1f} %)" in plan
+
+
+def test_second_decision_table_and_verdict_match_json():
+    d = load("decide_local")
+    assert d["new"] == {"edges": "both", "cap_px": 12.0, "win_px": 13}
+    p = d["mean_over_deciding_drives"]
+    pc = lambda x: f"{100 * x:.0f}"
+    for k, v in p.items():
+        label = "false alarm at 0 deg" if k.startswith("false") else f"{k} deg"
+        assert (f"| {label} | {pc(v['today'])} | {pc(v['new'])} | {100 * v['diff']:+.0f} "
+                f"({100 * v['ci95'][0]:+.0f} to {100 * v['ci95'][1]:+.0f}) |") in TEXT, k
+        assert v["today"] == load("decide")["mean_over_deciding_drives"][k]["today"]      # same baseline as the first repair
+    for name, v in d["drives"].items():
+        t, n = v["today"], v["new"]
+        row = f"| {name.split('_')[4]}{'' if v['decides'] else ' (parked)'} | " + " | ".join(
+            f"{pc(a)} → {pc(b)}" for a, b in [(t["flagged"][k], n["flagged"][k]) for k in ("pitch +1", "pitch -1")]
+            + [(t["false_alarm_at_0"], n["false_alarm_at_0"])]) + " |"
+        assert row in TEXT, row
+    v = d["verdict"]
+    assert (v["pitch -1 rises"], v["no other direction falls"], v["false alarm does not rise"], v["passes"]) == (True, False, True, False)
+    assert "**It failed too**" in TEXT and f"on {v['drives_with_pitch_-1_up']} of 3 drives" in TEXT
+    for k in ("pitch +1", "roll +1"):                                                     # the two directions the README names
+        assert p[k]["ci95"][1] < 0 and p[k]["diff"] < -0.05
+    assert all(p[k]["ci95"][1] >= 0 for k in ("yaw +1", "yaw -1", "roll -1"))
+    weak = lambda c: min(p["pitch +1"][c], p["pitch -1"][c])
+    first = load("decide")["mean_over_deciding_drives"]
+    assert pc(min(first["pitch +1"]["new"], first["pitch -1"]["new"])) == "34"
+    assert f"is at {pc(weak('new'))} % (today {pc(weak('today'))} %, first repair 34 %)" in TEXT
+    assert f"goes unnoticed in {pc(p['false_alarm_at_0']['new'])} % of the frames of a moving drive" in TEXT
+    best = min((r for r in load("tune_local")["rows"] if r["win_px"] is not None), key=lambda r: r["false_alarm_at_0"])
+    assert f"in {pc(best['flagged']['pitch -1'])} % of the frames there, with a false alarm of {100 * best['false_alarm_at_0']:.1f} %" in TEXT
