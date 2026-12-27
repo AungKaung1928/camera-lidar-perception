@@ -196,3 +196,25 @@ def test_readme_signed_box_text_matches_json():
         f'at -1 deg of pitch it is {dz(-1, True):.2f} m for far objects, while for objects under 20 m it rises from {none_near:.2f} to {dz(-1, False):.2f} m',
     ):
         assert want in text, want
+
+
+def test_readme_spin_table_and_verdict_match_json():
+    text = (ROOT / "README.md").read_text()
+    j = json.loads((ROOT / "runs/spin_check.json").read_text())
+    r = {re.search(r"drive_(\d{4})", d["drive"]).group(1): d for d in j["drives"]}
+    assert sorted(r) == sorted(["0002", "0001", "0013", "0046", "0005", "0060", "0017"])
+
+    def cell(c):
+        return f"{c['mean']:+.1f} ({c['ci95'][0]:+.1f} to {c['ci95'][1]:+.1f})"
+    for k, d in r.items():
+        m = d["residual_mm"]
+        row = (f"| {k} | {abs(d['speed_mean_mps']):.1f} | {d['yaw_rate_mean_abs_radps']:.2f} | {m['+1.0']:.1f} | {m['+0.0']:.1f} | {m['-1.0']:.1f} "
+               f"| {cell(d['cw_minus_none_mm'])} | {cell(d['cw_minus_ccw_mm'])} |")
+        assert row in text, row
+        assert len(d["frames"]) == 20
+    # the rule of docs/SPIN_PLAN.md: clockwise lowest of the whole curve, both intervals below 0
+    for k in ("0002", "0001", "0013", "0046"):
+        d = r[k]
+        assert d["best_factor"] == 1.0 and d["cw_minus_none_mm"]["ci95"][1] < 0 and d["cw_minus_ccw_mm"]["ci95"][1] < 0
+    fast = [r[k]["residual_mm"]["+1.0"] for k in ("0002", "0001", "0013")]
+    assert f"residual of {min(fast):.0f} to {max(fast):.0f} mm" in text

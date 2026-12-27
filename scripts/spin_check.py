@@ -29,8 +29,8 @@ def thin(p):
 
 
 def tree(p):
-    # one exact KD-tree: "checks" -1 means unlimited, so the answer has no random part
-    return cv2.flann.Index(p.astype(np.float32), dict(algorithm=1, trees=1))
+    # 4 = KDTREE_SINGLE, exact. The randomised KD-tree (1) misses about 0.5 % of the neighbours, at random.
+    return cv2.flann.Index(p.astype(np.float32), dict(algorithm=4, leaf_max_size=10))
 
 
 def nearest(index, q, k):

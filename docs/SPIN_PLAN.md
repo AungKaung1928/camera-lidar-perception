@@ -29,3 +29,8 @@ Second evidence, independent of the registration: the unsynced package of drive 
 - clockwise wins: the label stays and gets the evidence, with the devkit's sentence named.
 - counter-clockwise wins: the label, the default of `deskew` and the README table labels are corrected.
 - none wins: the README sentence "not motion-compensated" is corrected for the synced scans.
+
+## Changes after the commit of the plan
+
+- 2026-12-27, after a first pass over all seven drives: the neighbour search was OpenCV's randomised KD-tree, which missed about 0.5 % of the nearest neighbours, a different set on every run. The parked control showed it: factors that cannot matter there differed by up to 0.6 mm. Replaced by the exact KD-tree (`test_neighbour_search_is_exact`) and all drives run again. Factors, pairs, residual and rule are unchanged. The first pass had the same order of the three hypotheses on every moving drive.
+- The unsynced scans of drive 0002 turned out to be stored laser by laser with the azimuth rising in each, like the synced ones. That is a storage order, not the order of measurement, so the second evidence does not exist.

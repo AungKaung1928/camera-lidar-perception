@@ -1,5 +1,7 @@
 # camera-lidar-perception
 
+[![ci](https://github.com/AungKaung1928/camera-lidar-perception/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/camera-lidar-perception/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10](https://img.shields.io/badge/python-3.10-blue)](.github/workflows/ci.yml)
+
 How much extrinsic calibration error does camera-LiDAR fusion tolerate, and can the data itself show the error without labels? Measured on real KITTI raw data (drive 2011_09_26_0005, all 154 frames, Velodyne HDL-64E into rectified camera 2).
 
 In short:
@@ -219,6 +221,20 @@ Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 
 
 With all ranges, deskew moves yaw from -0.11 to 0.03 deg and the wrong spin doubles the yaw spread compared with clockwise (0.16 vs 0.08 deg), which fits a real but small effect. It does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
 
+Which way does the scanner spin? The readme of KITTI's raw-data devkit says counter-clockwise, and the yaw spread above is thin evidence against it, so the scans were asked directly, with the [rule written first](docs/SPIN_PLAN.md) (2026-12-27). Two scans about 5 m of driving apart are corrected the same way and registered onto each other; the right correction leaves the smallest mean distance between them (20 pairs per drive, `runs/spin_check.json`):
+
+| drive | speed (m/s) | yaw rate (rad/s) | clockwise (mm) | none (mm) | counter-clockwise (mm) | clockwise minus none, 95 % | clockwise minus counter-clockwise, 95 % |
+|---|---|---|---|---|---|---|---|
+| 0002 | 10.4 | 0.04 | 48.4 | 49.2 | 51.5 | -0.8 (-1.3 to -0.3) | -3.1 (-4.6 to -1.9) |
+| 0001 | 9.7 | 0.01 | 41.3 | 41.8 | 42.7 | -0.5 (-0.6 to -0.4) | -1.4 (-1.8 to -1.1) |
+| 0013 | 11.7 | 0.02 | 51.7 | 52.9 | 55.3 | -1.2 (-1.5 to -0.8) | -3.6 (-4.9 to -2.5) |
+| 0046 | 3.7 | 0.19 | 39.8 | 63.2 | 85.4 | -23.4 (-33.8 to -14.0) | -45.6 (-61.7 to -30.7) |
+| 0005 | 4.5 | 0.15 | 61.2 | 69.6 | 80.8 | -8.4 (-12.6 to -4.9) | -19.6 (-28.7 to -12.1) |
+| 0060 | 0.0 | 0.00 | 19.3 | 19.3 | 19.3 | +0.0 (-0.0 to +0.1) | +0.0 (-0.1 to +0.1) |
+| 0017 | 0.0 | 0.00 | 22.8 | 22.8 | 22.8 | -0.0 (-0.0 to +0.0) | -0.0 (-0.0 to +0.0) |
+
+Clockwise fits best on all four deciding drives (0002, 0001, 0013, 0046), so both statements above hold: the scans are not motion-compensated, and seen from above the azimuth falls with time (x forward, y left). Correcting by half or by 1.5 times the sweep fits worse than the full correction on each of them. Drive 0005 was the trial drive and does not decide; the last two are parked cars, where the correction must not matter and does not. On the straight, fast drives clockwise beats no correction by only about 1 mm in a residual of 41 to 52 mm; the turning drive 0046 shows it clearly.
+
 ### Held-out drives
 
 Held-out test. Before downloading drive 2011_09_26_0001 (108 frames, 9.7 m/s, same calibration file) I wrote down the setting (both edge types, all ranges, no deskew) and the prediction: yaw within 0.2 deg and pitch within 0.3 deg of KITTI's calibration. The prediction failed:
@@ -307,6 +323,12 @@ C tune --drives $(D 0005) --windows 5 10 20 --tag _window                       
 C decide --edges both --cap 12 --win 13 --window 10 --how mean --tag _window --drives $(D 0001 0002 0013) --fresh $(D 0046) --parked $(D 0060 0017)  # runs/pitch_decide_window.json, ~2 min
 ```
 
+The spin check needs all seven drives (about 1 min on 5 processes):
+
+```bash
+PYTHONPATH=. python scripts/spin_check.py --drives $(D 0005 0002 0001 0013 0046 0060 0017) --jobs 5   # runs/spin_check.json
+```
+
 The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
 
 ## Code
@@ -316,6 +338,7 @@ The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivit
 - `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
 - `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
 - `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic; `scripts/drive_stats.py`: the drive speeds and near edge point counts quoted above.
+- `scripts/spin_check.py`: registers scan pairs under each sweep correction to find the spin direction.
 - `scripts/pitch_check.py`: diagnosis, tuning and decision for the -1 deg pitch miss.
 - `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, edge cases (empty cloud, points behind the camera, image border, degenerate calibration), the grid search on a synthetic rectangle, the download checksum table against `data/MANIFEST.md`, and every README table checked against its JSON.
 
@@ -324,7 +347,7 @@ The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivit
 - Sensitivity and object numbers come from one drive (residential, 154 frames); the score-optimum checks add drives 0002, 0060, 0001, 0017 and 0013. Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
-- Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, constant speed and yaw rate over the sweep.
+- Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check and the spin check, constant speed and yaw rate over the sweep.
 - Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered. Pitch fails on all three held-out drives (0001, 0017, 0013).
 
 ## Data and licence

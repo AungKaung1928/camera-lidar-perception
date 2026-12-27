@@ -49,3 +49,10 @@ def test_pick_pairs_travel_and_gap():
     fast, slow = np.tile([10.0, 0, 0], (50, 1)), np.tile([0.0, 0, 0], (50, 1))
     assert all(j - i == 5 for i, j in S.pick_pairs(fast, 8, 5.0, 15))
     assert all(j - i == 15 for i, j in S.pick_pairs(slow, 8, 5.0, 15))
+
+
+def test_neighbour_search_is_exact():
+    p = np.random.default_rng(1).normal(size=(3000, 3)) * [20, 20, 2]
+    q = np.random.default_rng(2).normal(size=(500, 3)) * [20, 20, 2]
+    brute = np.sort(np.linalg.norm(q[:, None] - p[None], axis=2), axis=1)[:, :10]
+    assert np.allclose(S.nearest(S.tree(p), q, 10)[1], brute, atol=1e-4)
