@@ -218,3 +218,24 @@ def test_readme_spin_table_and_verdict_match_json():
         assert d["best_factor"] == 1.0 and d["cw_minus_none_mm"]["ci95"][1] < 0 and d["cw_minus_ccw_mm"]["ci95"][1] < 0
     fast = [r[k]["residual_mm"]["+1.0"] for k in ("0002", "0001", "0013")]
     assert f"residual of {min(fast):.0f} to {max(fast):.0f} mm" in text
+
+
+def test_readme_box_sign_text_matches_json():
+    sign = json.loads((ROOT / "runs/box_sign.json").read_text())
+    size = json.loads((ROOT / "runs/box_fusion.json").read_text())["results"]
+    text = (ROOT / "README.md").read_text()
+    keys = ("kind", "name", "rot_deg", "trans_m", "range_m", "n")
+    assert [[r[k] for k in keys] for r in sign["results"]] == [[r[k] for k in keys] for r in size]
+    row = lambda name, deg, is_far: next(r for r in sign["results"] if (r["name"], r["rot_deg"]) == (name, deg)
+                                         and (r["range_m"][0] > 0) == is_far)
+    true_far, true_near, up = row("none", 0, True), row("none", 0, False), row("pitch", 1, True)
+    pct = lambda v: f"{v * 100:.0f} %"
+    assert sign["foreign_beyond_m"] == 1.0
+    assert up["n_too_short"] == up["n"] and up["n_too_long"] == 0
+    for want in (
+        f'on average {pct(true_far["foreign_nearer_mean"])} lie more than 1 m nearer than the object and {pct(true_far["foreign_farther_mean"])} more than 1 m farther',
+        f'At +1 deg of pitch {pct(up["foreign_nearer_mean"])} lie nearer',
+        f'too short in all {up["n_too_short"]} far object-frames ({up["n_objects"]} objects)',
+        f'{pct(true_near["foreign_farther_mean"])} lie farther and the depth is too long in {true_near["n_too_long"]} of {true_near["n"]}',
+    ):
+        assert want in text, want
