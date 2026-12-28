@@ -31,6 +31,7 @@ def test_readme_box_table_matches_json():
                if r["name"] == name and r["rot_deg"] == d and abs(r["trans_m"] - t) < 1e-9]
         assert got == [near, far]
     assert f'{res["n_instances"]} object-frames' in text
+    assert "+2 deg of yaw under 20 m, 0.822 before, " + next(r[3] for r in rows if r[:2] == ("yaw", "+2")) + " now" in text
     none_far = next(r for r in res["results"] if r["kind"] == "none" and r["range_m"][0] == 20)
     pitch_far = next(r for r in res["results"] if r["name"] == "pitch" and r["rot_deg"] == 1.0 and r["range_m"][0] == 20)
     assert f'{none_far["depth_err_median_m"]:.2f} m off' in text and f'{pitch_far["depth_err_median_m"]:.2f} m off' in text

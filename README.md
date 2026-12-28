@@ -148,20 +148,22 @@ A longer window lowers the false alarm, but roll +1 deg stays at about two third
 
 ## Object level
 
-`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 14 of the drive's 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each; frames where a box corner is behind the camera or left of or above the image are skipped, which leaves one car out entirely; so are frames where the 2D box is smaller than 100 px^2 or fewer than 20 of the object's points land in the image). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points that still land inside its 2D box after the error.
+`scripts/box_fusion.py` uses the KITTI tracklet 3D boxes (668 object-frames from 14 of the drive's 15 tracked objects: 282 van, 211 car, 154 cyclist, 21 pedestrian; at least 20 LiDAR points each; frames where a box corner is behind the camera or left of or above the image are skipped, which leaves one car out entirely; so are frames where the 2D box is smaller than 100 px^2 or fewer than 20 of the object's points land in the image). The 2D box is the true-calibration projection of the 3D box, i.e. a perfect camera detector. "Points kept" = share of the object's own LiDAR points (those in the image at the true calibration) that still land inside its 2D box after the error.
 
 | error | size | points kept, objects < 20 m | points kept, objects >= 20 m |
 |---|---|---|---|
-| yaw | +1 deg | 0.963 | 0.824 |
-| yaw | -1 deg | 0.960 | 0.824 |
-| pitch | +1 deg | 0.938 | 0.814 |
-| pitch | -1 deg | 0.957 | 0.763 |
-| yaw | +2 deg | 0.822 | 0.589 |
-| yaw | -2 deg | 0.825 | 0.569 |
-| tx | +10 cm | 0.997 | 0.995 |
-| tx | -10 cm | 0.997 | 0.991 |
-| ty | +20 cm | 0.972 | 0.943 |
-| ty | -20 cm | 0.951 | 0.930 |
+| yaw | +1 deg | 0.938 | 0.824 |
+| yaw | -1 deg | 0.961 | 0.824 |
+| pitch | +1 deg | 0.940 | 0.814 |
+| pitch | -1 deg | 0.950 | 0.763 |
+| yaw | +2 deg | 0.779 | 0.589 |
+| yaw | -2 deg | 0.820 | 0.569 |
+| tx | +10 cm | 0.987 | 0.995 |
+| tx | -10 cm | 0.998 | 0.991 |
+| ty | +20 cm | 0.957 | 0.943 |
+| ty | -20 cm | 0.950 | 0.930 |
+
+Correction (2026-12-29): until this date the share was taken over the object's points in the image after the error, so a point pushed out of the image was not counted as lost and a point that entered it was added. Largest change: +2 deg of yaw under 20 m, 0.822 before, 0.779 now. Objects at 20 m or more and the depth errors did not change.
 
 Far objects are smaller in the image, so the same angular error pushes a larger share of their points out of the box: at 2 deg of yaw, 41 % (+2 deg) or 43 % (-2 deg) of a far object's points fall outside. This holds for both signs. The median depth from "LiDAR points inside the camera box" is 0.54 m off at the true calibration for far objects and 3.46 m off at +1 deg of pitch. The box also holds points that are not on the object. At the true calibration they are mixed for far objects: on average 56 % lie more than 1 m nearer than the object and 34 % more than 1 m farther. At +1 deg of pitch 83 % lie nearer, as expected when the points move up in the image and those in front of the object enter the box, and the depth is too short in all 201 far object-frames (11 objects). Under 20 m at the true calibration it is the other way round: 68 % lie farther and the depth is too long in 398 of 467. This median depends on the sign: at -1 deg of pitch it is 0.39 m for far objects, while for objects under 20 m it rises from 0.59 to 1.14 m. Rows are in `runs/box_fusion.json`, the signs in `runs/box_sign.json` (added 2026-12-28); the 668 object-frames are correlated (14 objects), so read them as 14 objects, not 668 samples.
 

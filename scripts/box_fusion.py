@@ -2,7 +2,8 @@
 
 Per labelled object and frame: the 2D box = true-calibration projection of its 3D box
 corners (stand-in for a perfect camera detector). Under each injected error (both signs):
-  hit   = share of the object's own LiDAR points that still project inside that 2D box
+  hit   = share of the object's own LiDAR points in the image at the true calibration that still project
+          inside that 2D box (a point pushed out of the image is lost, one that enters it does not count)
   depth = |median depth of all LiDAR points projected inside the 2D box - median true depth
           of the object's points| (camera box + LiDAR depth fusion)
 Writes runs/box_fusion.json, and runs/box_sign.json with the sign of that depth error and where the
@@ -50,12 +51,14 @@ def run(drive, calib):
             if kt.sum() < MIN_PTS:
                 continue
             z_true = np.median(zt)
+            seen = np.zeros(len(pts), bool)
+            seen[np.flatnonzero(inside)[kt]] = True
             for c, (_, ax, rd, tm) in enumerate(CFGS):
                 Tp = perturb(Tr, ax, rd, tm)
                 uv, z, k = project(pts, P, R0, Tp, w, h)
                 inb = (uv[:, 0] >= u0) & (uv[:, 0] <= u1) & (uv[:, 1] >= v0) & (uv[:, 1] <= v1)
                 own = inside[k]
-                hit = (inb & own).sum() / max(own.sum(), 1)
+                hit = (inb & seen[k]).sum() / kt.sum()
                 dz = np.median(z[inb]) - z_true if inb.any() else np.nan
                 foreign = z[inb & ~own] - z_true
                 near, far = ((foreign < -SIGN_M).mean(), (foreign > SIGN_M).mean()) if len(foreign) else (np.nan, np.nan)
