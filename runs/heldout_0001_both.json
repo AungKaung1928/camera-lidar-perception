@@ -8,6 +8,7 @@
  "edges": "both",
  "max_range_m": null,
  "deskew_spin": 0,
+ "min_height_m": null,
  "drives": [
   {
    "drive": "2011_09_26_drive_0001_sync",

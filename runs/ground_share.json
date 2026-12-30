@@ -3,19 +3,19 @@
  "step": 20,
  "drives": {
   "2011_09_26_drive_0005_sync": {
-   "share_mean": 0.135,
+   "share_mean": 0.134,
    "n_frames": 8
   },
   "2011_09_26_drive_0060_sync": {
-   "share_mean": 0.287,
+   "share_mean": 0.285,
    "n_frames": 4
   },
   "2011_09_26_drive_0002_sync": {
-   "share_mean": 0.336,
+   "share_mean": 0.334,
    "n_frames": 4
   },
   "2011_09_26_drive_0001_sync": {
-   "share_mean": 0.657,
+   "share_mean": 0.658,
    "n_frames": 6
   }
  }

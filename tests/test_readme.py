@@ -179,7 +179,9 @@ def test_readme_signed_edge_score_text_matches_json():
     assert all(abs(_row(res, "roll", d)["edge_rise_pct_mean"]) < 5 for d in (1, -1))
     assert _row(res, "pitch", -1)["edge_score_mean"] < none["edge_score_mean"] < _row(res, "pitch", 1)["edge_score_mean"]
     offset = json.loads((ROOT / "runs/recover_calib.json").read_text())["kitti_calib_offset_found"]["pitch_deg"]
-    assert offset == -0.8 and "0.8 deg off KITTI's on the negative side" in text
+    assert offset == -1.0 and "1.0 deg off KITTI's on the negative side" in text
+    ends = [r["residual_pitch_deg"] for r in json.loads((ROOT / "runs/recover_calib.json").read_text())["results"]]
+    assert ends == [-1.0, -1.0, -1.0, -0.8] and "three of the four injections land 1.0 deg from KITTI's value" in text
 
 
 def test_readme_signed_box_text_matches_json():

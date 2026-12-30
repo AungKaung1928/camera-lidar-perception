@@ -1,0 +1,218 @@
+{
+ "grid_deg": [
+  -2.5,
+  2.5,
+  0.1
+ ],
+ "frame_step": 10,
+ "edges": "both",
+ "drives": [
+  {
+   "drive": "2011_09_26_drive_0005_sync",
+   "subsets": [
+    {
+     "start": 0,
+     "n_frames": 16,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.4
+    },
+    {
+     "start": 1,
+     "n_frames": 16,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.3
+    },
+    {
+     "start": 2,
+     "n_frames": 16,
+     "yaw_deg": -0.2,
+     "pitch_deg": -0.3
+    },
+    {
+     "start": 3,
+     "n_frames": 16,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    },
+    {
+     "start": 4,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.5
+    },
+    {
+     "start": 5,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    },
+    {
+     "start": 6,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    },
+    {
+     "start": 7,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    },
+    {
+     "start": 8,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    },
+    {
+     "start": 9,
+     "n_frames": 15,
+     "yaw_deg": -0.1,
+     "pitch_deg": -0.2
+    }
+   ],
+   "yaw_mean": -0.11,
+   "yaw_std": 0.03,
+   "pitch_mean": -0.27,
+   "pitch_std": 0.1
+  },
+  {
+   "drive": "2011_09_26_drive_0002_sync",
+   "subsets": [
+    {
+     "start": 0,
+     "n_frames": 8,
+     "yaw_deg": -0.1,
+     "pitch_deg": 0.1
+    },
+    {
+     "start": 1,
+     "n_frames": 8,
+     "yaw_deg": -0.3,
+     "pitch_deg": -0.1
+    },
+    {
+     "start": 2,
+     "n_frames": 8,
+     "yaw_deg": -0.2,
+     "pitch_deg": 0.0
+    },
+    {
+     "start": 3,
+     "n_frames": 8,
+     "yaw_deg": 0.0,
+     "pitch_deg": 0.1
+    },
+    {
+     "start": 4,
+     "n_frames": 8,
+     "yaw_deg": 0.0,
+     "pitch_deg": 0.2
+    },
+    {
+     "start": 5,
+     "n_frames": 8,
+     "yaw_deg": 0.0,
+     "pitch_deg": 0.4
+    },
+    {
+     "start": 6,
+     "n_frames": 8,
+     "yaw_deg": -0.1,
+     "pitch_deg": 0.2
+    },
+    {
+     "start": 7,
+     "n_frames": 7,
+     "yaw_deg": -0.1,
+     "pitch_deg": 0.0
+    },
+    {
+     "start": 8,
+     "n_frames": 7,
+     "yaw_deg": -0.2,
+     "pitch_deg": 0.0
+    },
+    {
+     "start": 9,
+     "n_frames": 7,
+     "yaw_deg": -0.1,
+     "pitch_deg": 0.2
+    }
+   ],
+   "yaw_mean": -0.11,
+   "yaw_std": 0.094,
+   "pitch_mean": 0.11,
+   "pitch_std": 0.137
+  },
+  {
+   "drive": "2011_09_26_drive_0060_sync",
+   "subsets": [
+    {
+     "start": 0,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 1,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 2,
+     "n_frames": 8,
+     "yaw_deg": 0.0,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 3,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 4,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 5,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 6,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 7,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 8,
+     "n_frames": 7,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    },
+    {
+     "start": 9,
+     "n_frames": 7,
+     "yaw_deg": 0.1,
+     "pitch_deg": -2.3
+    }
+   ],
+   "yaw_mean": 0.09,
+   "yaw_std": 0.03,
+   "pitch_mean": -2.3,
+   "pitch_std": 0.0
+  }
+ ]
+}

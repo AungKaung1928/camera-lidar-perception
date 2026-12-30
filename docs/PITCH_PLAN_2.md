@@ -41,3 +41,5 @@ Command (about 1 min, 4 threads):
 ```bash
 C decide --edges both --cap 12 --win 13 --tag _local --drives $(D 0001 0002 0013) --parked $(D 0060 0017)   # runs/pitch_decide_local.json
 ```
+
+Note (2026-12-31): this plan is left as it was written. The numbers above are the ones seen then; the LiDAR edge code had a fault at that time, see [OBJECT_TOP_CORRECTION.md](OBJECT_TOP_CORRECTION.md). The rule was not changed for the rerun.

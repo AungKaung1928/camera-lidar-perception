@@ -11,7 +11,8 @@ from scripts.pitch_check import NAMES, paired, rates, verdict
 ROOT = Path(__file__).resolve().parents[1]
 TEXT = (ROOT / "README.md").read_text()
 PLAN = (ROOT / "docs/PITCH_PLAN.md").read_text()
-load = lambda n: json.loads((ROOT / f"runs/pitch_{n}.json").read_text())
+load = lambda n, folder="runs": json.loads((ROOT / f"{folder}/pitch_{n}.json").read_text())
+WHEN_WRITTEN = "runs/before_fix"                       # the plans quote the numbers seen then
 
 
 def test_cap_limits_far_points_only():
@@ -85,10 +86,13 @@ def test_diagnosis_numbers_match_json():
     assert f"- {100 * far['share_of_points']:.0f} % of the edge points" in TEXT and f"make up {100 * far['share_of_score']:.0f} % of the score" in TEXT
     assert f"({100 * high['share_of_points']:.0f} % of the points). At -1 deg they get {-high['px_per_point'][at(-1.0)]:.1f} px closer" in TEXT
     assert f"at +1 deg {high['px_per_point'][at(1.0)]:.1f} px farther" in TEXT
-    assert f"lowest at -1 deg ({t['score_mean'][at(-1.0)]:.2f} px against {t['score_mean'][at(0.0)]:.2f} px at 0)" in PLAN
+    then = load("diagnose", WHEN_WRITTEN)["today"]["score_mean"]
+    assert f"lowest at -1 deg ({then[at(-1.0)]:.2f} px against {then[at(0.0)]:.2f} px at 0)" in PLAN
+    assert t["score_mean"][at(-1.0)] == min(t["score_mean"])
     for low in ("below 0.3 m", "0.3-1.5 m"):
         assert min(t["score_change_by_height_above_ground"][low]["px_per_point"]) == 0.0
-    assert max(abs(a - b) for a, b in zip(t["frames_worse"], t["frames_worse_fixed_points"])) < 0.03
+    gap = max(abs(a - b) for a, b in zip(t["frames_worse"], t["frames_worse_fixed_points"]))
+    assert f"nearly the same curve (frames worse: at most {100 * gap:.0f} points apart)" in TEXT
     share, best = {}, {}
     for c in d["candidate"]:
         g = c["score_change_by_height_above_ground"]["below 0.3 m"]
@@ -96,7 +100,7 @@ def test_diagnosis_numbers_match_json():
         share[k], best[k] = g["share_of_points"], c["pitch_deg"][int(np.argmin(g["px_per_point"]))]
     moving = [share[k] for k in ("0001", "0002", "0013")]
     assert f"{100 * min(moving):.0f}-{100 * max(moving):.0f} % of the edge points are less than 0.3 m above the ground ({100 * share['0005']:.0f} % on 0005)" in TEXT
-    assert all(best[k] == 2.0 for k in ("0005", "0001", "0002", "0013"))
+    assert {k: best[k] for k in ("0005", "0001", "0002", "0013")} == {"0005": 2.0, "0001": 2.0, "0002": 1.5, "0013": 2.0}
 
 
 def test_local_contrast_cancels_a_trend_and_keeps_a_match():
@@ -115,9 +119,12 @@ def test_second_choice_follows_the_plan():
     best = min((r for r in rows if r["win_px"] is not None), key=lambda r: r["false_alarm_at_0"])
     assert (best["edges"], best["cap_px"], best["win_px"]) == ("both", 12, 13)
     plan = (ROOT / "docs/PITCH_PLAN_2.md").read_text()
-    today = next(r for r in rows if r["win_px"] is None)
+    then = load("tune_local", WHEN_WRITTEN)["rows"]
+    seen = min((r for r in then if r["win_px"] is not None), key=lambda r: r["false_alarm_at_0"])
+    assert [seen[k] for k in ("edges", "cap_px", "win_px")] == [best[k] for k in ("edges", "cap_px", "win_px")]
+    today = next(r for r in then if r["win_px"] is None)
     assert "**both edge types, cap 12 px, half window 13 px**" in plan
-    assert f"(false alarm {100 * best['false_alarm_at_0']:.1f} % on 0005, today {100 * today['false_alarm_at_0']:.1f} %)" in plan
+    assert f"(false alarm {100 * seen['false_alarm_at_0']:.1f} % on 0005, today {100 * today['false_alarm_at_0']:.1f} %)" in plan
 
 
 def test_second_decision_table_and_verdict_match_json():
@@ -170,7 +177,8 @@ def test_window_joins_frames_and_keeps_a_bias():
 
 def test_third_plan_and_tuning_match_json():
     plan = (ROOT / "docs/PITCH_PLAN_3.md").read_text()
-    t = load("tune_window")
+    assert all(r["false_alarm_at_0"] == 0.0 for r in load("tune_window")["rows"] if r["edges"] == "both")
+    t = load("tune_window", WHEN_WRITTEN)
     local = [r for r in t["rows"] if r["edges"] == "both"]
     ring = [r["false_alarm_at_0"] for r in t["rows"] if r["edges"] == "ring"]
     assert len(local) == 6 and all(r["false_alarm_at_0"] == 0.0 for r in local)       # the tie the plan describes

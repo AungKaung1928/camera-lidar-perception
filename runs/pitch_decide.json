@@ -14,25 +14,25 @@
    "decides": true,
    "today": {
     "flagged": {
-     "yaw +1": 0.7963,
-     "yaw -1": 0.8241,
+     "yaw +1": 0.7315,
+     "yaw -1": 0.8333,
      "pitch +1": 1.0,
-     "pitch -1": 0.3611,
+     "pitch -1": 0.2963,
      "roll +1": 0.9722,
-     "roll -1": 0.2222
+     "roll -1": 0.2315
     },
     "false_alarm_at_0": 0.8796
    },
    "new": {
     "flagged": {
-     "yaw +1": 0.7315,
+     "yaw +1": 0.7037,
      "yaw -1": 0.8241,
-     "pitch +1": 0.2315,
-     "pitch -1": 0.6481,
-     "roll +1": 0.8056,
-     "roll -1": 0.463
+     "pitch +1": 0.213,
+     "pitch -1": 0.7037,
+     "roll +1": 0.7963,
+     "roll -1": 0.4352
     },
-    "false_alarm_at_0": 0.8611
+    "false_alarm_at_0": 0.8519
    }
   },
   "2011_09_26_drive_0002_sync": {
@@ -40,25 +40,25 @@
    "decides": true,
    "today": {
     "flagged": {
-     "yaw +1": 0.7792,
+     "yaw +1": 0.7532,
      "yaw -1": 0.961,
      "pitch +1": 1.0,
-     "pitch -1": 0.3377,
+     "pitch -1": 0.1818,
      "roll +1": 0.6623,
-     "roll -1": 0.4805
+     "roll -1": 0.4935
     },
-    "false_alarm_at_0": 0.9091
+    "false_alarm_at_0": 0.9351
    },
    "new": {
     "flagged": {
-     "yaw +1": 1.0,
-     "yaw -1": 0.987,
-     "pitch +1": 0.6753,
+     "yaw +1": 0.987,
+     "yaw -1": 0.974,
+     "pitch +1": 0.6883,
      "pitch -1": 0.7403,
-     "roll +1": 0.3117,
-     "roll -1": 0.8442
+     "roll +1": 0.2857,
+     "roll -1": 0.8312
     },
-    "false_alarm_at_0": 0.8182
+    "false_alarm_at_0": 0.8571
    }
   },
   "2011_09_26_drive_0013_sync": {
@@ -66,23 +66,23 @@
    "decides": true,
    "today": {
     "flagged": {
-     "yaw +1": 0.9306,
+     "yaw +1": 0.9097,
      "yaw -1": 0.9097,
      "pitch +1": 0.5347,
-     "pitch -1": 0.9514,
-     "roll +1": 0.8542,
-     "roll -1": 0.3611
+     "pitch -1": 0.9306,
+     "roll +1": 0.8472,
+     "roll -1": 0.3472
     },
-    "false_alarm_at_0": 0.8125
+    "false_alarm_at_0": 0.8542
    },
    "new": {
     "flagged": {
-     "yaw +1": 0.9028,
-     "yaw -1": 0.8819,
+     "yaw +1": 0.9375,
+     "yaw -1": 0.8889,
      "pitch +1": 0.1042,
      "pitch -1": 1.0,
-     "roll +1": 0.5903,
-     "roll -1": 0.8819
+     "roll +1": 0.6042,
+     "roll -1": 0.8889
     },
     "false_alarm_at_0": 0.9375
    }
@@ -106,11 +106,11 @@
      "yaw +1": 1.0,
      "yaw -1": 1.0,
      "pitch +1": 1.0,
-     "pitch -1": 0.8462,
+     "pitch -1": 0.9359,
      "roll +1": 1.0,
      "roll -1": 1.0
     },
-    "false_alarm_at_0": 0.1538
+    "false_alarm_at_0": 0.0641
    }
   },
   "2011_09_26_drive_0017_sync": {
@@ -133,82 +133,82 @@
      "yaw -1": 1.0,
      "pitch +1": 1.0,
      "pitch -1": 1.0,
-     "roll +1": 0.9912,
+     "roll +1": 1.0,
      "roll -1": 1.0
     },
-    "false_alarm_at_0": 0.0088
+    "false_alarm_at_0": 0.0
    }
   }
  },
  "mean_over_deciding_drives": {
   "yaw +1": {
-   "today": 0.8354,
-   "new": 0.8781,
-   "diff": 0.0427,
+   "today": 0.7982,
+   "new": 0.8761,
+   "diff": 0.0779,
    "ci95": [
-    -0.0546,
-    0.1347
+    -0.0213,
+    0.1718
    ]
   },
   "yaw -1": {
-   "today": 0.8983,
-   "new": 0.8977,
-   "diff": -0.0006,
+   "today": 0.9014,
+   "new": 0.8957,
+   "diff": -0.0057,
    "ci95": [
-    -0.0532,
-    0.0425
+    -0.0637,
+    0.0448
    ]
   },
   "pitch +1": {
    "today": 0.8449,
-   "new": 0.337,
-   "diff": -0.5079,
+   "new": 0.3351,
+   "diff": -0.5098,
    "ci95": [
-    -0.617,
-    -0.4081
+    -0.6191,
+    -0.4127
    ]
   },
   "pitch -1": {
-   "today": 0.5501,
-   "new": 0.7961,
-   "diff": 0.2461,
+   "today": 0.4696,
+   "new": 0.8147,
+   "diff": 0.3451,
    "ci95": [
-    0.0771,
-    0.4058
+    0.1863,
+    0.4956
    ]
   },
   "roll +1": {
-   "today": 0.8296,
-   "new": 0.5692,
-   "diff": -0.2604,
+   "today": 0.8273,
+   "new": 0.5621,
+   "diff": -0.2652,
    "ci95": [
-    -0.3779,
-    -0.1401
+    -0.381,
+    -0.1504
    ]
   },
   "roll -1": {
-   "today": 0.3546,
-   "new": 0.7297,
-   "diff": 0.3751,
+   "today": 0.3574,
+   "new": 0.7184,
+   "diff": 0.361,
    "ci95": [
-    0.2655,
-    0.487
+    0.2554,
+    0.4701
    ]
   },
   "false_alarm_at_0": {
-   "today": 0.8671,
-   "new": 0.8723,
-   "diff": 0.0052,
+   "today": 0.8896,
+   "new": 0.8822,
+   "diff": -0.0075,
    "ci95": [
-    -0.079,
-    0.0901
+    -0.0924,
+    0.0784
    ]
   }
  },
  "verdict": {
   "pitch -1 rises": true,
   "no other direction falls": false,
-  "false alarm does not rise": false,
+  "false alarm does not rise": true,
   "drives_with_pitch_-1_up": 3,
   "passes": false
  }

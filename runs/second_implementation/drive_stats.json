@@ -1,0 +1,43 @@
+{
+ "speed": "mean of hypot(vf, vl) over all OXTS frames",
+ "edges": "both",
+ "max_range_m": 15.0,
+ "drives": {
+  "2011_09_26_drive_0005_sync": {
+   "n_frames": 154,
+   "speed_mean_mps": 4.519,
+   "near_edge_points_in_image_mean": 744.1,
+   "near_edge_points_in_image_mean_every_10th_frame": 765.4
+  },
+  "2011_09_26_drive_0002_sync": {
+   "n_frames": 77,
+   "speed_mean_mps": 10.423,
+   "near_edge_points_in_image_mean": 252.2,
+   "near_edge_points_in_image_mean_every_10th_frame": 304.5
+  },
+  "2011_09_26_drive_0060_sync": {
+   "n_frames": 78,
+   "speed_mean_mps": 0.008,
+   "near_edge_points_in_image_mean": 176.1,
+   "near_edge_points_in_image_mean_every_10th_frame": 188.5
+  },
+  "2011_09_26_drive_0001_sync": {
+   "n_frames": 108,
+   "speed_mean_mps": 9.734,
+   "near_edge_points_in_image_mean": 204.7,
+   "near_edge_points_in_image_mean_every_10th_frame": 188.2
+  },
+  "2011_09_26_drive_0017_sync": {
+   "n_frames": 114,
+   "speed_mean_mps": 0.008,
+   "near_edge_points_in_image_mean": 232.4,
+   "near_edge_points_in_image_mean_every_10th_frame": 239.8
+  },
+  "2011_09_26_drive_0013_sync": {
+   "n_frames": 144,
+   "speed_mean_mps": 11.664,
+   "near_edge_points_in_image_mean": 1405.0,
+   "near_edge_points_in_image_mean_every_10th_frame": 1469.6
+  }
+ }
+}

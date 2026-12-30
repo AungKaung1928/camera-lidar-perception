@@ -30,3 +30,5 @@ The candidate passes only if all three hold:
 3. The false-alarm share is not higher than today.
 
 If it fails, only the diagnosis is published.
+
+Note (2026-12-31): this plan is left as it was written. The numbers above are the ones seen then; the LiDAR edge code had a fault at that time, see [OBJECT_TOP_CORRECTION.md](OBJECT_TOP_CORRECTION.md). The rule was not changed for the rerun.

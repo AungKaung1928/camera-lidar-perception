@@ -8,6 +8,7 @@
  "edges": "ring",
  "max_range_m": null,
  "deskew_spin": 0,
+ "min_height_m": null,
  "drives": [
   {
    "drive": "2011_09_26_drive_0001_sync",
@@ -39,7 +40,7 @@
     {
      "start": 4,
      "n_frames": 11,
-     "yaw_deg": 2.5,
+     "yaw_deg": 2.0,
      "pitch_deg": -2.5
     },
     {
@@ -57,8 +58,8 @@
     {
      "start": 7,
      "n_frames": 11,
-     "yaw_deg": 2.1,
-     "pitch_deg": -2.3
+     "yaw_deg": 1.9,
+     "pitch_deg": -2.4
     },
     {
      "start": 8,
@@ -69,14 +70,14 @@
     {
      "start": 9,
      "n_frames": 10,
-     "yaw_deg": 2.5,
+     "yaw_deg": 2.1,
      "pitch_deg": -2.5
     }
    ],
-   "yaw_mean": 1.8,
-   "yaw_std": 0.906,
-   "pitch_mean": -2.47,
-   "pitch_std": 0.064
+   "yaw_mean": 1.69,
+   "yaw_std": 0.846,
+   "pitch_mean": -2.48,
+   "pitch_std": 0.04
   }
  ]
 }

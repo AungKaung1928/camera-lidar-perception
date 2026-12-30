@@ -1,3 +1,34 @@
+Latency of project() and depth_edge_mask() per scan, peak memory. 2026-12-31, after the ring-start fix in depth_edge_mask().
+hardware: ThinkPad WSL2 CPU, 2 threads (OMP_NUM_THREADS=2), on mains power, Python 3.10.12, numpy 2.2.6; load average 0.9 to 1.4
+Old and new code measured in turn in one session: the fix costs about 1.5 ms per scan, project() did not change.
+
+A. real KITTI, drive 2011_09_26_0005, all 154 scans, new code
+command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py --drive $K/2011_09_26_drive_0005_sync --calib $K --reps 154 --out runs/bench_project_0005.json
+run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
+1    1.897 / 3.737               3.698 / 4.302                       12.98                   65.1
+2    2.212 / 4.382               3.855 / 4.774                       12.98                   65.0
+3    2.287 / 4.051               4.059 / 4.626                       12.98                   65.2
+same session, code before the fix (4bfd51c)
+run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
+1    2.015 / 3.825               2.300 / 2.700                       12.98                   65.2
+2    1.994 / 4.010               2.301 / 2.568                       12.98                   65.3
+3    2.157 / 4.058               2.425 / 2.837                       12.98                   65.3
+
+B. synthetic 64 x 1875 scan (NOT KITTI data), 50 repetitions, new code
+command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py
+run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
+1    1.838 / 2.171               3.606 / 4.188                       12.52                   65.4
+2    2.174 / 3.005               4.056 / 4.531                       12.52                   65.5
+3    2.282 / 3.205               4.066 / 4.967                       12.52                   65.5
+same session, code before the fix
+run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project peak alloc (MB)   process max RSS (MB)
+1    1.696 / 2.407               2.246 / 2.346                       12.52                   65.4
+2    2.089 / 2.484               2.344 / 2.719                       12.52                   65.4
+3    2.218 / 2.633               2.475 / 2.721                       12.52                   65.4
+
+bench_project_0005.json and bench_project.json hold run 3 of the new code.
+
+-- before the fix, 2026-12-23 --
 Latency of project() and depth_edge_mask() per scan, peak memory. 2026-12-23.
 hardware: ThinkPad WSL2 CPU, 2 threads (OMP_NUM_THREADS=2), on battery, Python 3.10.12, numpy 2.2.6
 load: other jobs were running in both sessions (1-min load average below), so read the latencies as upper bounds
@@ -11,7 +42,7 @@ run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project pea
 2    1.905 / 4.915               2.308 / 2.859                       12.98                     65.4
 3    1.913 / 4.260               2.291 / 2.668                       12.98                     65.3
 
-bench_project_0005.json holds run 3.
+(bench_project_0005.json held run 3 until 2026-12-31.)
 
 B. synthetic 64 x 1875 scan (120,000 points, random ranges, NOT KITTI data; 16,454 points land in the image), 50 repetitions
 command: OMP_NUM_THREADS=2 PYTHONPATH=. python scripts/bench_project.py
@@ -22,7 +53,7 @@ run  project median / p95 (ms)   depth_edge_mask median / p95 (ms)   project pea
 2    1.850 / 2.803               2.240 / 2.789                       12.52                     65.5
 3    1.768 / 2.068               2.220 / 2.329                       12.52                     65.4
 
-bench_project.json holds run 3.
+(bench_project.json held run 3 until 2026-12-31.)
 
 Earlier session, same synthetic command at load average 7.46: project median 3.6-4.6 ms, p95 5.9-16.1 ms over 3 runs.
 The numbers move by about 2x with the load on this machine.

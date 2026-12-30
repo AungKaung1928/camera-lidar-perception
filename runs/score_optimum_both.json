@@ -6,6 +6,9 @@
  ],
  "frame_step": 10,
  "edges": "both",
+ "max_range_m": null,
+ "deskew_spin": 0,
+ "min_height_m": null,
  "drives": [
   {
    "drive": "2011_09_26_drive_0005_sync",
@@ -14,13 +17,13 @@
      "start": 0,
      "n_frames": 16,
      "yaw_deg": -0.1,
-     "pitch_deg": -0.4
+     "pitch_deg": -0.2
     },
     {
      "start": 1,
      "n_frames": 16,
      "yaw_deg": -0.1,
-     "pitch_deg": -0.3
+     "pitch_deg": -0.2
     },
     {
      "start": 2,
@@ -38,7 +41,7 @@
      "start": 4,
      "n_frames": 15,
      "yaw_deg": -0.1,
-     "pitch_deg": -0.5
+     "pitch_deg": -0.3
     },
     {
      "start": 5,
@@ -73,8 +76,8 @@
    ],
    "yaw_mean": -0.11,
    "yaw_std": 0.03,
-   "pitch_mean": -0.27,
-   "pitch_std": 0.1
+   "pitch_mean": -0.22,
+   "pitch_std": 0.04
   },
   {
    "drive": "2011_09_26_drive_0002_sync",
@@ -88,7 +91,7 @@
     {
      "start": 1,
      "n_frames": 8,
-     "yaw_deg": -0.3,
+     "yaw_deg": -0.2,
      "pitch_deg": -0.1
     },
     {
@@ -100,7 +103,7 @@
     {
      "start": 3,
      "n_frames": 8,
-     "yaw_deg": 0.0,
+     "yaw_deg": -0.1,
      "pitch_deg": 0.1
     },
     {
@@ -112,38 +115,38 @@
     {
      "start": 5,
      "n_frames": 8,
-     "yaw_deg": 0.0,
-     "pitch_deg": 0.4
+     "yaw_deg": 0.1,
+     "pitch_deg": 0.2
     },
     {
      "start": 6,
      "n_frames": 8,
-     "yaw_deg": -0.1,
+     "yaw_deg": 0.0,
      "pitch_deg": 0.2
     },
     {
      "start": 7,
      "n_frames": 7,
-     "yaw_deg": -0.1,
-     "pitch_deg": 0.0
+     "yaw_deg": -2.5,
+     "pitch_deg": -0.5
     },
     {
      "start": 8,
      "n_frames": 7,
      "yaw_deg": -0.2,
-     "pitch_deg": 0.0
+     "pitch_deg": -0.2
     },
     {
      "start": 9,
      "n_frames": 7,
      "yaw_deg": -0.1,
-     "pitch_deg": 0.2
+     "pitch_deg": 0.1
     }
    ],
-   "yaw_mean": -0.11,
-   "yaw_std": 0.094,
-   "pitch_mean": 0.11,
-   "pitch_std": 0.137
+   "yaw_mean": -0.33,
+   "yaw_std": 0.729,
+   "pitch_mean": 0.01,
+   "pitch_std": 0.212
   },
   {
    "drive": "2011_09_26_drive_0060_sync",

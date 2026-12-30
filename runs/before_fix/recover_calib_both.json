@@ -1,0 +1,57 @@
+{
+ "drive": "2011_09_26_drive_0005_sync",
+ "n_frames": 16,
+ "frame_step": 10,
+ "edges": "both",
+ "grid_deg": [
+  -2.5,
+  2.5,
+  0.1
+ ],
+ "kitti_calib_offset_found": {
+  "yaw_deg": -0.1,
+  "pitch_deg": -0.4
+ },
+ "results": [
+  {
+   "inject_yaw_deg": 1.0,
+   "inject_pitch_deg": 0.0,
+   "found_yaw_deg": 1.1,
+   "found_pitch_deg": 0.4,
+   "residual_yaw_deg": -0.1,
+   "residual_pitch_deg": -0.4,
+   "residual_vs_kitti_optimum_yaw_deg": -0.0,
+   "residual_vs_kitti_optimum_pitch_deg": 0.0
+  },
+  {
+   "inject_yaw_deg": 0.0,
+   "inject_pitch_deg": 1.0,
+   "found_yaw_deg": 0.1,
+   "found_pitch_deg": 1.4,
+   "residual_yaw_deg": -0.1,
+   "residual_pitch_deg": -0.4,
+   "residual_vs_kitti_optimum_yaw_deg": 0.0,
+   "residual_vs_kitti_optimum_pitch_deg": 0.0
+  },
+  {
+   "inject_yaw_deg": -0.7,
+   "inject_pitch_deg": 0.5,
+   "found_yaw_deg": -0.6,
+   "found_pitch_deg": 0.9,
+   "residual_yaw_deg": -0.1,
+   "residual_pitch_deg": -0.4,
+   "residual_vs_kitti_optimum_yaw_deg": 0.0,
+   "residual_vs_kitti_optimum_pitch_deg": 0.0
+  },
+  {
+   "inject_yaw_deg": 2.0,
+   "inject_pitch_deg": -1.0,
+   "found_yaw_deg": 2.1,
+   "found_pitch_deg": -0.7,
+   "residual_yaw_deg": -0.1,
+   "residual_pitch_deg": -0.3,
+   "residual_vs_kitti_optimum_yaw_deg": -0.0,
+   "residual_vs_kitti_optimum_pitch_deg": 0.1
+  }
+ ]
+}
