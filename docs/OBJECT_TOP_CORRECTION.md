@@ -4,10 +4,12 @@
 
 | fault | what it changed |
 |---|---|
-| object tops: the next point in azimuth on the laser above or below was used, not the nearest one, although the README says "nearest" | 16-31 % of the object-top points (drives 0001, 0002, 0005; every 8th scan) |
-| a ring was split at 180 deg of azimuth; in the KITTI files every ring starts straight ahead, at 0 deg, so each ring number mixed two lasers | 0.04-5.9 % of the object-top points (same drives, all scans) |
-| the lasers were sorted by a median height angle, which points close to the car can swap; the storage order is right | 3.9 % of the object-top points on 0002, none on 0001 and 0005 (every 8th scan) |
+| object tops: the next point in azimuth on the laser above or below was used, not the nearest one, although the README says "nearest" | 19-31 % of the object-top points |
+| a ring was split at 180 deg of azimuth; in the KITTI files every ring starts straight ahead, at 0 deg, so each ring number mixed two lasers | 0.02-7.1 % of the object-top points |
+| the lasers were sorted by a median height angle, which points close to the car can swap; the storage order is right | 2.7 % of the object-top points on 0002, none on 0001 and 0005 |
 | scan-order edges: the last point of a ring was compared with the first point of the next one, straight ahead | 1.7-3.7 % of the scan-order edge points in the image |
+
+Shares of object-top points: drives 0001, 0002 and 0005, all scans, whole scan. The fixes are applied one after the other (ring split, laser order, nearest point); a share is the points added plus the points removed, divided by the points marked before that step.
 
 The tests missed it because their made-up scans had the same wrong assumption as the code.
 
