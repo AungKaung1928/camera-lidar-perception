@@ -50,9 +50,10 @@ def local_contrast(dist_map, half_px, cap=None):
 
 
 def ring_ids(points):
-    """Laser ring index per point, from the azimuth wrap-arounds of the ring-by-ring storage."""
-    az = np.arctan2(points[:, 1], points[:, 0])
-    return np.r_[0, np.cumsum(np.abs(np.diff(az)) > np.pi)][:len(points)]
+    """Laser ring index per point. Every ring of the ring-by-ring storage starts straight ahead and runs
+    from 0 to 360 deg of azimuth, so a new ring starts where the azimuth falls back to 0."""
+    az = np.mod(np.arctan2(points[:, 1], points[:, 0]), 2 * np.pi)
+    return np.r_[0, np.cumsum(np.diff(az) < -np.pi)][:len(points)]
 
 
 def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4):

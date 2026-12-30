@@ -37,19 +37,19 @@ def test_image_edges_use_canny_100_200(step, seen):
 
 
 def test_cross_ring_looks_at_the_laser_below_too():
-    az = np.arange(170, -180, -0.25)
+    az = np.arange(0.25, 360, 0.25)
     m = cross_ring_edge_mask(np.r_[_ring(np.full(len(az), 30.0), 0, az), _ring(np.full(len(az), 5.0), 2, az)])
     assert not m[:len(az)].any() and m[len(az):].all()        # the lower laser passes under the object
 
 
 def test_cross_ring_needs_a_neighbour_at_the_same_azimuth():
-    az, part = np.arange(170, -180, -0.25), np.arange(170, 90, -0.25)
+    az, part = np.arange(0.25, 360, 0.25), np.arange(0.25, 90, 0.25)
     m = cross_ring_edge_mask(np.r_[_ring(np.full(len(az), 5.0), 0, az), _ring(np.full(len(part), 30.0), 2, part)])
-    assert m[:len(az)][az > 90].all() and not m[:len(az)][az < 89].any()
+    assert m[:len(az)][az < 90].all() and not m[:len(az)][(az > 91) & (az < 359)].any()   # 359.75 has a neighbour across 0 deg
 
 
 def test_cross_ring_neighbours_follow_elevation_not_storage():
-    az = np.arange(170, -180, -0.25)
+    az = np.arange(0.25, 360, 0.25)
     n = len(az)
     m = cross_ring_edge_mask(np.r_[_ring(np.full(n, 5.0), 0, az), _ring(np.full(n, 30.0), 4, az), _ring(np.full(n, 5.1), 2, az)])
     assert not m[:2 * n].any() and m[2 * n:].all()            # only the middle laser has the far wall next to it
