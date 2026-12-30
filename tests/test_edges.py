@@ -10,6 +10,14 @@ def test_depth_edge_marks_foreground_only():
     assert depth_edge_mask(pts).tolist() == [False, False, False, True, True, False, False]
 
 
+def test_depth_edge_does_not_compare_two_lasers():
+    # the first laser ends straight ahead at 20 m, the next one starts there at 5 m: no edge, two lasers
+    az = np.arange(5, 360, 10.0)
+    far, near = _ring(np.full(len(az), 20.0), 0, az), _ring(np.full(len(az), 5.0), -2, az)
+    near[7, :3] *= 0.8                                        # 4 m: a real edge inside the second ring
+    assert np.flatnonzero(depth_edge_mask(np.r_[far, near])).tolist() == [len(az) + 7]
+
+
 def test_edge_score_zero_on_edge_grows_off_edge():
     img = np.zeros((100, 100, 3), np.uint8)
     img[:, 50:] = 255

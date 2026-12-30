@@ -6,15 +6,16 @@ import numpy as np
 def depth_edge_mask(points, min_jump_m=0.5):
     """Points closer than a scan-order neighbour by > min_jump_m (foreground edges).
 
-    Relies on KITTI raw scans being stored ring by ring, so array neighbours are
-    azimuth neighbours on the same laser except at the few ring boundaries.
+    Relies on KITTI raw scans being stored ring by ring, so array neighbours are azimuth
+    neighbours on the same laser. The last point of a ring and the first point of the next
+    one are not compared: they belong to two lasers.
     """
     if len(points) == 0:
         return np.zeros(0, bool)
     r = np.linalg.norm(points[:, :3], axis=1)
-    prev = np.r_[r[0], r[:-1]] - r
-    nxt = np.r_[r[1:], r[-1]] - r
-    return np.maximum(prev, nxt) > min_jump_m
+    same_ring = np.diff(ring_ids(points)) == 0
+    step = np.where(same_ring, np.diff(r), 0.0)       # 0 across a ring start = no edge
+    return np.maximum(np.r_[0.0, -step], np.r_[step, 0.0]) > min_jump_m
 
 
 def edge_distance_map(img_bgr, lo=100, hi=200):
