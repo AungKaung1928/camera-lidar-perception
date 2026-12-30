@@ -171,7 +171,7 @@ def test_readme_signed_edge_score_text_matches_json():
         f'{w("tx", 0.1)} at +10 cm and {w("tx", -0.1)} at -10 cm',
         f'worse in {w("pitch", 1)} and {w("ty", -0.1)} of frames; points moved down',
         f'(-1 deg of pitch, +10 cm of ty) in {w("pitch", -1)} and {w("ty", 0.1)}.',
-        f'worse in at least {w("yaw", -1)} of frames, table at the top',
+        f'worse in {w("yaw", -1)[:-2]} to {w("yaw", 1)} of frames, table at the top',
     ):
         assert want in text, want
     none = next(r for r in res if r["kind"] == "none")

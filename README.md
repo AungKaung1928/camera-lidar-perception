@@ -272,7 +272,7 @@ Compared with both edge types, pitch moves toward KITTI on four drives (worse on
 
 Yaw passes; pitch fails, this time by +2.2 deg. Three held-out drives, three pitch failures.
 
-As built, the edge score detects a 1 deg yaw error of either sign on drive 0005 (worse in at least 95 % of frames, table at the top) and estimates yaw on most drives. It misses a -1 deg pitch error there, and it is not a reliable pitch estimator across scenes.
+As built, the edge score detects a 1 deg yaw error of either sign on drive 0005 (worse in 95 to 100 % of frames, table at the top) and estimates yaw on most drives. It misses a -1 deg pitch error there, and it is not a reliable pitch estimator across scenes.
 
 ## Reproduce
 
