@@ -85,6 +85,8 @@ Before the second implementation ran, limits were fixed for how far the two may 
 
 All are near ties. The four subsets have two optima whose scores differ by less than 0.01 px, and the frames that change sides in the two flag rates have margins below 0.02 px. Verdicts do not depend on them. A stricter line asked for identical results in the runs without object tops: the optimum and recovery runs are identical, in the main table two rows move by one frame each.
 
+The README sentence about drive 0060 with orientation-aware matching ("eight or nine of ten subsets at -0.6 or -0.7, the others at -2.0") is a description written after both runs were seen, not a prediction.
+
 Causes, both found after the comparison:
 
 - KITTI stores heights in whole millimetres, and object tops must lie above -1.4 m. A point at exactly -1.400 m is dropped in 32 bit (this repo) and kept in 64 bit (second implementation). That is about 95 % of the 0.2 % of object-top points that differ. Running this repo's masks in 64 bit gives the second implementation's result for all four subsets and both flag rates.
