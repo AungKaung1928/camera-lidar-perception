@@ -48,11 +48,22 @@ def test_cross_ring_needs_a_neighbour_at_the_same_azimuth():
     assert m[:len(az)][az < 90].all() and not m[:len(az)][(az > 91) & (az < 359)].any()   # 359.75 has a neighbour across 0 deg
 
 
-def test_cross_ring_neighbours_follow_elevation_not_storage():
+def test_cross_ring_neighbours_follow_storage_from_top_to_bottom():
+    # the lasers do not sit at one height: the middle one is 0.2 m higher, so close to the car its points look higher
+    # than those of the laser above it. Its beam still points lower, and KITTI stores it second.
     az = np.arange(0.25, 360, 0.25)
     n = len(az)
-    m = cross_ring_edge_mask(np.r_[_ring(np.full(n, 5.0), 0, az), _ring(np.full(n, 30.0), 4, az), _ring(np.full(n, 5.1), 2, az)])
-    assert not m[:2 * n].any() and m[2 * n:].all()            # only the middle laser has the far wall next to it
+    top, mid, low = (_ring(np.full(n, r), 0, az) for r in (5.0, 5.1, 30.0))
+    mid[:, 2], low[:, 2] = 0.2 - 0.005 * 5.1, -0.01 * 30.0
+    m = cross_ring_edge_mask(np.r_[top, mid, low])
+    assert not m[:n].any() and m[n:2 * n].all() and not m[2 * n:].any()      # only the middle laser is next to the far wall
+
+
+def test_cross_ring_takes_the_nearest_azimuth_on_both_sides():
+    low = _ring(np.full(3, 5.0), 0, [10.0, 20.0, 30.0])
+    high = _ring(np.array([5.0, 30.0, 30.0, 5.0, 5.0, 5.0]), 2, [9.9, 10.3, 20.1, 20.3, 30.0, 350.0])
+    m = cross_ring_edge_mask(np.r_[high, low])
+    assert m[6:].tolist() == [False, True, False]             # 9.9 is nearer to 10 than 10.3 is; 20.1 is nearer to 20 than 20.3
 
 
 def _road(rng, n, z=-1.73):

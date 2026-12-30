@@ -68,9 +68,7 @@ def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4)
     ring = ring_ids(points)
     r = np.linalg.norm(points[:, :3], axis=1)
     az = np.arctan2(points[:, 1], points[:, 0])
-    ids = np.unique(ring)
-    elev = np.array([np.median(points[ring == i, 2] / np.maximum(r[ring == i], 1e-6)) for i in ids])
-    order = ids[np.argsort(elev)]
+    order = np.unique(ring)                    # storage order = top laser to bottom laser
     mask = np.zeros(len(points), bool)
     sorted_az = {}
     for i in order:
@@ -83,7 +81,9 @@ def cross_ring_edge_mask(points, min_jump_m=0.5, max_daz_deg=0.5, ground_z=-1.4)
             if j is None or len(sorted_az[j][0]) == 0:
                 continue
             a, nb = sorted_az[j]
-            pos = np.clip(np.searchsorted(a, az[idx]), 0, len(a) - 1)
+            nxt = np.clip(np.searchsorted(a, az[idx]), 0, len(a) - 1)
+            prv = np.maximum(nxt - 1, 0)
+            pos = np.where(np.abs(az[idx] - a[prv]) < np.abs(a[nxt] - az[idx]), prv, nxt)
             close = np.abs(a[pos] - az[idx]) < np.deg2rad(max_daz_deg)
             mask[idx] |= close & ((r[nb[pos]] - r[idx]) > min_jump_m)
     return mask & (points[:, 2] > ground_z)
