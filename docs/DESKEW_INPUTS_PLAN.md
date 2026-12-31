@@ -44,3 +44,5 @@ The four deskew rows on drive 0002 and `runs/spin_check.json` are run again with
 ## Outcome (2026-12-31, after the runs)
 
 Sections 1 and 2 as decided. Section 3: usable by the rule (86 ms, limit 83 to 123), but the three straight drives add little: their best time with the next image is the edge of the range that was tried. Scan stamp wins: +0.07 px at 10.5 ms (95 % 0.05 to 0.08), worse on 5 of 5 drives. The target stays the scan stamp. A second computation with its own deskew, projection and edge masks gives the same best times on every drive and the same differences to 0.0003 px.
+
+Correction (2026-12-31, later): the control passed only because of drive 0001. Both of its best times are the edge of the range that was tried (-40 and 60 ms), so its 100 ms come from the choice of the ranges. Without it the mean is 82.5 ms, below the limit of 83. The rule therefore decides nothing, and the target stays the scan stamp by its first line. The two turning drives alone do see time: 0 ms on both, 105 and 100 ms with the next image.

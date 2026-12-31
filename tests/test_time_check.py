@@ -27,15 +27,24 @@ def test_curve_finds_the_time_of_a_made_up_image():
     assert taus[T.curve(p, 10.0, 0.3, taus, dist, P, np.eye(4), cam).argmin()] == 0.02
 
 
-def test_rule_and_readme_match_the_run():
+def test_readme_matches_the_run():
     j, text = json.loads((ROOT / "runs/time_check.json").read_text()), (ROOT / "README.md").read_text()
-    r, a = {d["drive"][17:21]: d for d in j["drives"]}, j["all"]
-    assert abs(j["control_mean_difference_ms"] - 103) <= 20 and a["ci95"][0] > 0 and a["drives_scan_stamp_better"] >= 4
-    assert f"{a['stamp_minus_scan_px']:.2f} px further from the image edges ({a['ci95'][0]:.2f} to {a['ci95'][1]:.2f}), and it is worse on {a['drives_scan_stamp_better']} of 5" in text
-    assert f"It is {j['control_mean_difference_ms']:.0f} ms on average" in text
-    assert f"0 ms for both, and {r['0005']['best_next_image_ms']:.0f} and {r['0046']['best_next_image_ms']:.0f} ms with the next image" in text
-    assert r["0005"]["best_ms"] == r["0046"]["best_ms"] == 0
-    assert all(r[k]["best_next_image_ms"] == 60 for k in ("0001", "0002", "0013"))
+    r = {d["drive"][17:21]: d for d in j["drives"]}
+    turning = [r["0005"], r["0046"]]
+    assert all(d["best_ms"] == 0 and d["ci95"][0] > 0 for d in turning)
+    assert "at 0 ms, and with the next image, one sweep later, at {:.0f} and {:.0f} ms".format(*(d["best_next_image_ms"] for d in turning)) in text
+    assert "{:.2f} and {:.2f} px further away on these two".format(*(d["stamp_minus_scan_px"] for d in turning)) in text
+
+
+def test_control_over_five_drives_rests_on_the_range_edges_of_0001():
+    j = json.loads((ROOT / "runs/time_check.json").read_text())
+    r = {d["drive"][17:21]: d for d in j["drives"]}
+    assert (r["0001"]["best_ms"], r["0001"]["best_next_image_ms"]) == (j["tau_ms"][0], j["tau_next_ms"][0])     # both at the edge
+    assert all(r[k]["best_next_image_ms"] == j["tau_next_ms"][0] for k in ("0002", "0013"))
+    gap = {k: d["best_next_image_ms"] - d["best_ms"] for k, d in r.items()}
+    assert abs(np.mean(list(gap.values())) - 103) <= 20 < abs(np.mean([v for k, v in gap.items() if k != "0001"]) - 103)
+    text = (ROOT / "README.md").read_text()
+    assert f"Without 0001 the average is {np.mean([v for k, v in gap.items() if k != '0001']):.1f} ms" in text
 
 
 def test_new_inputs_move_the_deskew_rows_by_at_most_3_hundredths():
