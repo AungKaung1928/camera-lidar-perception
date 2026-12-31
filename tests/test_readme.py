@@ -242,3 +242,38 @@ def test_readme_box_sign_text_matches_json():
         f'{pct(true_near["foreign_farther_mean"])} lie farther and the depth is too long in {true_near["n_too_long"]} of {true_near["n"]}',
     ):
         assert want in text, want
+
+
+def test_readme_sentences_about_single_subsets_match_json():
+    """The text between the optimum tables names single subsets and distances; the tables hold only mean and std."""
+    def pick(name, drive):
+        d = next(d for d in json.loads((ROOT / f"runs/{name}.json").read_text())["drives"] if drive in d["drive"])
+        yaw, pitch = ([s[k] for s in d["subsets"]] for k in ("yaw_deg", "pitch_deg"))
+        assert len(yaw) == 10
+        return yaw, pitch
+
+    def off(name, drive, axis):
+        v = pick(name, drive)[axis]
+        return abs(sum(v) / len(v))
+
+    text = (ROOT / "README.md").read_text()
+    yaw, _ = pick("score_optimum_both", "0002")
+    assert sum(abs(y) <= 0.2 for y in yaw) == 9 and min(yaw) == -2.5
+    assert "on 0002 nine of the ten subsets lie within 0.2 deg of KITTI's yaw and one lands at -2.5 deg" in text
+    assert {p for n in ("score_optimum", "score_optimum_both") for p in pick(n, "0060")[1]} == {-2.3}
+    assert "The parked scene stays at -2.3 deg pitch with either score" in text
+    assert set(pick("heldout_0001_both", "0001")[1]) == {-2.5}
+    assert "Pitch sits at the -2.5 deg end of the search grid in every subset" in text
+
+    both = {d: "score_optimum_both" for d in ("0005", "0002", "0060")} | {d: f"heldout_{d}_both" for d in ("0001", "0017")}
+    near_yaw = [d for d in both if off(both[d], d, 0) <= 0.11 + 1e-9]
+    near_pitch = [d for d in both if off(both[d], d, 1) <= 0.3]
+    assert (near_yaw, near_pitch) == (["0005", "0060", "0017"], ["0005", "0002"])
+    assert "yaw is within 0.11 deg of KITTI's calibration on three (0005, 0060, 0017), pitch within 0.3 deg on two (0005, 0002)" in text
+    ori = {d: off("score_optimum_oriented", d, 1) for d in both}
+    assert [d for d in both if ori[d] >= off(both[d], d, 1)] == ["0002"]
+    assert f"(worse on 0002: {off(both['0002'], '0002', 1):.2f} to {ori['0002']:.2f} deg)" in text
+    assert [d for d in both if ori[d] <= 0.3] == ["0005", "0002", "0017"] and "is within 0.3 deg on three (0005, 0002, 0017)" in text
+    parked = pick("score_optimum_oriented", "0060")[1]
+    assert sum(p in (-0.6, -0.7) for p in parked) == 9 and set(parked) == {-0.6, -0.7, -2.0}
+    assert "nine of ten subsets at -0.6 or -0.7, the others at -2.0" in text
