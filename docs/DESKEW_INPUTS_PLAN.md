@@ -40,3 +40,7 @@ Rule:
 ## Afterwards
 
 The four deskew rows on drive 0002 and `runs/spin_check.json` are run again with the chosen inputs, and README, run files and tests follow, whatever comes out.
+
+## Outcome (2026-12-31, after the runs)
+
+Sections 1 and 2 as decided. Section 3: usable by the rule (86 ms, limit 83 to 123), but the three straight drives add little: their best time with the next image is the edge of the range that was tried. Scan stamp wins: +0.07 px at 10.5 ms (95 % 0.05 to 0.08), worse on 5 of 5 drives. The target stays the scan stamp. A second computation with its own deskew, projection and edge masks gives the same best times on every drive and the same differences to 0.0003 px.

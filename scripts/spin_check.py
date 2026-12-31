@@ -74,7 +74,7 @@ def register(src, dst, x0, iters=30):
 
 
 def pair_curve(a, b, ma, mb, x0):
-    """Residual of registering scan b onto scan a for every factor. ma, mb: (vf, vl, wz) of each scan."""
+    """Residual of registering scan b onto scan a for every factor. ma, mb: (vf, wz) of each scan."""
     a, b = thin(a), thin(b)
     out = []
     for f in FACTORS:
@@ -83,11 +83,11 @@ def pair_curve(a, b, ma, mb, x0):
     return out
 
 
-def relative_pose(motion, dt=0.1):
-    """Pose of the last scan in the frame of the first, integrated from (vf, vl, wz) per frame."""
+def relative_pose(motion, dt=0.1035):
+    """Pose of the last scan in the frame of the first, integrated from (vf, wz) per frame."""
     T = np.eye(4)
-    for (vf, vl, wz), (vf2, vl2, wz2) in zip(motion[:-1], motion[1:]):
-        v, w = np.array([vf + vf2, vl + vl2, 0]) / 2, (wz + wz2) / 2
+    for (vf, wz), (vf2, wz2) in zip(motion[:-1], motion[1:]):
+        v, w = np.array([vf + vf2, 0, 0]) / 2, (wz + wz2) / 2
         S = np.eye(4)
         S[:3, :3] = cv2.Rodrigues(np.array([0, 0, w * dt]))[0]
         S[:3, 3] = cv2.Rodrigues(np.array([0, 0, w * dt / 2]))[0] @ v * dt
@@ -98,7 +98,7 @@ def relative_pose(motion, dt=0.1):
 def pick_pairs(motion, n_pairs, travel, max_gap):
     """n_pairs start frames spread evenly over the drive; the partner is the first frame `travel` m further on
     (at most max_gap frames)."""
-    speed = np.hypot(motion[:, 0], motion[:, 1])
+    speed = np.abs(motion[:, 0])
     pairs = []
     for i in range(len(motion) - 1):
         run = np.cumsum(speed[i:i + max_gap]) * 0.1
@@ -148,12 +148,12 @@ if __name__ == "__main__":
         for d in a.drives:
             d = Path(d)
             velo = sorted((d / "velodyne_points/data").glob("*.bin"))
-            motion = np.array([read_oxts_motion(d / "oxts/data" / (v.stem + ".txt")) for v in velo])
+            motion = np.array([read_oxts_motion(d / "oxts/data" / (v.stem + ".txt")) for v in velo])[:, [0, 2]]     # vf, wz
             pairs = pick_pairs(motion, a.pairs, a.travel, a.max_gap)
             got = list(pool.map(_job, [(velo[i], velo[j], motion[i], motion[j], relative_pose(motion[i:j + 1])) for i, j in pairs]))
             curves = [[r for r, _ in g] for g in got]
             row = {"drive": d.name, "speed_mean_mps": round(float(motion[:, 0].mean()), 2),
-                   "yaw_rate_mean_abs_radps": round(float(np.abs(motion[:, 2]).mean()), 3),
+                   "yaw_rate_mean_abs_radps": round(float(np.abs(motion[:, 1]).mean()), 3),
                    **summarise(curves), "frames": pairs,
                    "scored_points_min": min(n for g in got for _, n in g),
                    "curves_mm": [[round(r * 1000, 2) for r in c] for c in curves]}

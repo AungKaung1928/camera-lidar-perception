@@ -1,0 +1,83 @@
+{
+ "grid_deg": [
+  -2.5,
+  2.5,
+  0.1
+ ],
+ "frame_step": 10,
+ "edges": "both",
+ "max_range_m": 15.0,
+ "deskew_spin": 1,
+ "min_height_m": null,
+ "drives": [
+  {
+   "drive": "2011_09_26_drive_0002_sync",
+   "subsets": [
+    {
+     "start": 0,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -1.4
+    },
+    {
+     "start": 1,
+     "n_frames": 8,
+     "yaw_deg": 0.2,
+     "pitch_deg": -1.2
+    },
+    {
+     "start": 2,
+     "n_frames": 8,
+     "yaw_deg": 1.8,
+     "pitch_deg": -2.1
+    },
+    {
+     "start": 3,
+     "n_frames": 8,
+     "yaw_deg": -0.1,
+     "pitch_deg": -1.2
+    },
+    {
+     "start": 4,
+     "n_frames": 8,
+     "yaw_deg": 0.0,
+     "pitch_deg": -1.5
+    },
+    {
+     "start": 5,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -1.1
+    },
+    {
+     "start": 6,
+     "n_frames": 8,
+     "yaw_deg": 0.1,
+     "pitch_deg": -0.4
+    },
+    {
+     "start": 7,
+     "n_frames": 7,
+     "yaw_deg": 0.2,
+     "pitch_deg": -1.5
+    },
+    {
+     "start": 8,
+     "n_frames": 7,
+     "yaw_deg": 0.1,
+     "pitch_deg": -1.4
+    },
+    {
+     "start": 9,
+     "n_frames": 7,
+     "yaw_deg": 0.1,
+     "pitch_deg": -1.1
+    }
+   ],
+   "yaw_mean": 0.26,
+   "yaw_std": 0.52,
+   "pitch_mean": -1.29,
+   "pitch_std": 0.406
+  }
+ ]
+}

@@ -31,7 +31,8 @@ def load(drive, step, start=0, edges="ring", max_range=None, spin=0, min_height=
         pts = read_velodyne(vp)
         if spin:
             ox = str(vp).replace("velodyne_points", "oxts").replace(".bin", ".txt")
-            pts = deskew(pts, *read_oxts_motion(ox), spin=spin)
+            vf, _, wz = read_oxts_motion(ox)
+            pts = deskew(pts, vf, wz, spin=spin)
         ring = depth_edge_mask(pts)
         cross = cross_ring_edge_mask(pts) if edges in ("both", "oriented") else np.zeros(len(pts), bool)
         keep = pts[:, 0] > 0.5

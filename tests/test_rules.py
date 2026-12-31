@@ -19,8 +19,8 @@ from scripts import box_fusion, calib_sensitivity, pitch_check, recover_calib, s
 
 def test_deskew_turns_and_moves_by_hand():
     # azimuth 90 deg is measured a quarter turn before the trigger: t = -0.025 s
-    out = deskew(np.array([[0.0, 10.0, 1.0, 0.5]]), vf=4.0, vl=2.0, wz=1.0)
-    assert out[0] == pytest.approx([10 * np.sin(0.025) - 0.1, 10 * np.cos(0.025) - 0.05, 1.0, 0.5])
+    out = deskew(np.array([[0.0, 10.0, 1.0, 0.5]]), vf=4.0, wz=1.0, period=0.1)
+    assert out[0] == pytest.approx([10 * np.sin(0.025) - 0.1, 10 * np.cos(0.025), 1.0, 0.5])
 
 
 def test_depth_edge_jump_is_half_a_metre():
@@ -226,7 +226,7 @@ def test_recovery_load_applies_each_option(drive):
     assert same(one(max_range=15)[1][0], p[ring & (np.linalg.norm(p[:, :3], axis=1) < 15)])
     assert same(one(min_height=0.3)[1][0], p[ring & (height_above(p, fit_ground_plane(p)) > 0.3)])
     for spin in (1, -1):
-        q = deskew(p, *OXTS[1], spin=spin)
+        q = deskew(p, OXTS[1][0], OXTS[1][2], spin=spin)
         assert same(one(spin=spin)[1][0], q[depth_edge_mask(q) & front(q)])
     (a, da), (b, db) = one(edges="oriented")[1][1]
     dv, dh = oriented_distance_maps(img)
@@ -377,9 +377,9 @@ def test_pair_curve_corrects_each_scan_with_its_own_motion(monkeypatch):
     seen = []
     monkeypatch.setattr(spin_check, "register", lambda src, dst, x0: seen.append((src, dst)) or (x0, 0.0, 1))
     a, b = np.array([[0.0, 10, 0, 0]]), np.array([[0.0, -10, 0, 0]])
-    spin_check.pair_curve(a, b, (4.0, 0, 0), (8.0, 0, 0), np.eye(4))
+    spin_check.pair_curve(a, b, (4.0, 0), (8.0, 0), np.eye(4))
     for f, (src, dst) in zip(spin_check.FACTORS, seen):
-        assert dst[0] == pytest.approx([-0.1 * f, 10, 0]) and src[0] == pytest.approx([0.2 * f, -10, 0])      # t = -0.025 s and +0.025 s
+        assert dst[0] == pytest.approx([-0.1035 * f, 10, 0]) and src[0] == pytest.approx([0.207 * f, -10, 0])      # a quarter of 0.1035 s before and after
 
 
 def test_spin_summary_sign_and_interval():

@@ -214,26 +214,28 @@ Where does the parked-scene offset come from? Keeping only edge points closer th
 
 Near points alone put the parked scene and drive 0005 within 0.2 deg of KITTI's calibration, so in those scenes the far edge points (hedges, trees) caused the offset. On the fast drive 0002 near-only is worse: pitch is 1.3 deg off and scatters by 0.4 deg between subsets (yaw stays at -0.17 +- 0.10 deg). That drive is not short of near edge points (in the image, 304 per frame vs 188 in 0060 on every 10th frame, 252 vs 176 over all frames; `runs/drive_stats.json`).
 
-Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the camera trigger time using the OXTS speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
+Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the camera trigger time using the OXTS forward speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
 
 | deskew on 0002 | yaw optimum (deg) | pitch optimum (deg) |
 |---|---|---|
-| all ranges, clockwise | -0.19 +- 0.78 | 0.03 +- 0.21 |
-| all ranges, wrong spin | -0.36 +- 0.70 | 0.02 +- 0.22 |
-| < 15 m, clockwise | 0.26 +- 0.52 | -1.29 +- 0.41 |
-| < 15 m, wrong spin | -0.47 +- 0.34 | -1.34 +- 0.36 |
+| all ranges, clockwise | -0.18 +- 0.78 | 0.01 +- 0.20 |
+| all ranges, wrong spin | -0.39 +- 0.69 | 0.02 +- 0.22 |
+| < 15 m, clockwise | 0.28 +- 0.51 | -1.30 +- 0.40 |
+| < 15 m, wrong spin | -0.47 +- 0.33 | -1.34 +- 0.38 |
 
-With all ranges these runs show no effect of deskew: the yaw spread is 0.73 deg without it, 0.72 to 0.78 deg clockwise (two implementations) and 0.70 deg with the wrong spin, each time because of the same one subset. Deskew does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
+With all ranges these runs show no effect of deskew: the yaw spread is 0.73 deg without it, 0.78 deg clockwise and 0.69 deg with the wrong spin, each time because of the same one subset. Deskew does not rescue the near-only score on 0002, so motion distortion is not why near-only fails there. Cause open.
+
+Which inputs does the deskew use? Three were checked on 2026-12-31 ([plan](docs/DESKEW_INPUTS_PLAN.md), `runs/time_check.json`). The sideways speed of OXTS is left out, because scan pairs of the five moving drives fit worse with it. A sweep lasts 0.1035 s (start to end stamp), not 0.1 s. The points go to the scan stamp, not to the stamp of camera 2, which is 10.5 ms later: moving them on by those 10.5 ms puts the depth edges 0.07 px further from the image edges (0.05 to 0.08), and it is worse on 5 of 5 drives. The control, the same scan against the next image, should have its best time about 103 ms later. It is 86 ms on average, inside the limit of the plan, but only the two turning drives (0005, 0046) have a sharp minimum: 0 ms for both, and 105 and 100 ms with the next image. On the three straight drives the score changes little up to the right time, and their best time with the next image is the first one tried (60 ms), so they say little. The new inputs move the four rows above by at most 0.03 deg and change no conclusion (before: `runs/before_deskew_inputs/`).
 
 Which way does the scanner spin? The readme of KITTI's raw-data devkit says counter-clockwise, and the runs above do not decide it, so the scans were asked directly, with the [rule written first](docs/SPIN_PLAN.md) (2026-12-27). Two scans about 5 m of driving apart are corrected the same way and registered onto each other; the right correction leaves the smallest mean distance between them (20 pairs per drive, `runs/spin_check.json`):
 
 | drive | speed (m/s) | yaw rate (rad/s) | clockwise (mm) | none (mm) | counter-clockwise (mm) | clockwise minus none, 95 % | clockwise minus counter-clockwise, 95 % |
 |---|---|---|---|---|---|---|---|
-| 0002 | 10.4 | 0.04 | 48.4 | 49.2 | 51.5 | -0.8 (-1.3 to -0.3) | -3.1 (-4.6 to -1.9) |
-| 0001 | 9.7 | 0.01 | 41.3 | 41.8 | 42.7 | -0.5 (-0.6 to -0.4) | -1.4 (-1.8 to -1.1) |
-| 0013 | 11.7 | 0.02 | 51.7 | 52.9 | 55.3 | -1.2 (-1.5 to -0.8) | -3.6 (-4.9 to -2.5) |
-| 0046 | 3.7 | 0.19 | 39.8 | 63.2 | 85.4 | -23.4 (-33.8 to -14.0) | -45.6 (-61.7 to -30.7) |
-| 0005 | 4.5 | 0.15 | 61.2 | 69.6 | 80.8 | -8.4 (-12.6 to -4.9) | -19.6 (-28.7 to -12.1) |
+| 0002 | 10.4 | 0.04 | 48.4 | 49.2 | 51.6 | -0.8 (-1.3 to -0.3) | -3.2 (-4.7 to -1.9) |
+| 0001 | 9.7 | 0.01 | 41.3 | 41.8 | 42.8 | -0.5 (-0.7 to -0.4) | -1.5 (-1.9 to -1.1) |
+| 0013 | 11.7 | 0.02 | 51.7 | 52.9 | 55.5 | -1.1 (-1.5 to -0.8) | -3.7 (-5.1 to -2.5) |
+| 0046 | 3.7 | 0.19 | 40.0 | 63.2 | 85.2 | -23.1 (-33.2 to -13.8) | -45.1 (-60.2 to -30.8) |
+| 0005 | 4.5 | 0.15 | 61.2 | 69.6 | 81.1 | -8.4 (-12.6 to -4.9) | -19.9 (-29.1 to -12.4) |
 | 0060 | 0.0 | 0.00 | 19.3 | 19.3 | 19.3 | +0.0 (-0.0 to +0.1) | +0.0 (-0.1 to +0.1) |
 | 0017 | 0.0 | 0.00 | 22.8 | 22.8 | 22.8 | -0.0 (-0.0 to +0.0) | -0.0 (-0.0 to +0.0) |
 
@@ -327,10 +329,11 @@ C tune --drives $(D 0005) --windows 5 10 20 --tag _window                       
 C decide --edges both --cap 12 --win 13 --window 10 --how mean --tag _window --drives $(D 0001 0002 0013) --fresh $(D 0046) --parked $(D 0060 0017)  # runs/pitch_decide_window.json, ~2 min
 ```
 
-The spin check needs all seven drives (about 1 min on 5 processes):
+The spin check needs all seven drives (about 1 min on 5 processes), the time check the five moving ones (about 1 min on one):
 
 ```bash
 PYTHONPATH=. python scripts/spin_check.py --drives $(D 0005 0002 0001 0013 0046 0060 0017) --jobs 5   # runs/spin_check.json
+PYTHONPATH=. python scripts/time_check.py --calib $K --drives $(D 0001 0002 0005 0013 0046)   # runs/time_check.json
 ```
 
 The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivity.json`. No step is random (every frame or a fixed frame stride; the RANSAC ground fit uses a fixed seed), so reruns give the same numbers.
@@ -342,7 +345,7 @@ The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivit
 - `clp/edges.py`: scan-order and cross-ring LiDAR edge masks, Canny distance maps (plain and split by edge orientation), edge score (after Levinson and Thrun, RSS 2013).
 - `clp/ground.py`: RANSAC ground plane and height above it. `clp/deskew.py`: sweep motion compensation from OXTS speed and yaw rate.
 - `scripts/recover_calib.py`, `scripts/score_optimum.py`: grid search over yaw x pitch; `scripts/ground_share.py`: ground-share diagnostic; `scripts/drive_stats.py`: the drive speeds and near edge point counts quoted above.
-- `scripts/spin_check.py`: registers scan pairs under each sweep correction to find the spin direction.
+- `scripts/spin_check.py`: registers scan pairs under each sweep correction to find the spin direction. `scripts/time_check.py`: moves the scan's edge points on in time to see which moment the image shows.
 - `scripts/pitch_check.py`: diagnosis, tuning and decision for the -1 deg pitch miss.
 - `scripts/second_edges.py`: a second implementation of both edge masks; it runs any of the scripts above on its own masks (used in [the correction](docs/OBJECT_TOP_CORRECTION.md)).
 - `tests/`: a hand-computed pixel for a known point, rectification rotation applied, yaw shift equals f · tan(angle), edge score on a synthetic step image, ground plane on a tilted synthetic road, deskew of a simulated moving sensor, edge cases (empty cloud, points behind the camera, image border, degenerate calibration), the grid search on a synthetic rectangle, the download checksum table against `data/MANIFEST.md`, and every README table checked against its JSON.

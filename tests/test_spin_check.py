@@ -35,13 +35,13 @@ def test_spin_check_names_the_spin_of_a_synthetic_street(spin):
     a, b = _scan(_street(rng), 0.0, v, spin), _scan(_street(rng), 6.0, v, spin)   # other points on the same walls
     x0 = np.eye(4)
     x0[0, 3] = 5.8                                                               # start 0.2 m off
-    curve = S.pair_curve(a, b, (v, 0.0, 0.0), (v, 0.0, 0.0), x0)
+    curve = S.pair_curve(a, b, (v, 0.0), (v, 0.0), x0)
     assert S.FACTORS[int(np.argmin([r for r, _ in curve]))] == spin
 
 
 def test_relative_pose_of_a_quarter_circle():
     w, v, n = np.pi / 2, 3.0, 11                                                  # 1 s at 90 deg/s
-    T = S.relative_pose(np.tile([v, 0.0, w], (n, 1)))
+    T = S.relative_pose(np.tile([v, w], (n, 1)), dt=0.1)
     assert np.allclose(T[:2, 3], [v / w, v / w], atol=0.01) and np.allclose(T[:2, 0], [0, 1], atol=1e-6)
 
 

@@ -47,7 +47,7 @@
      "start": 5,
      "n_frames": 8,
      "yaw_deg": 0.1,
-     "pitch_deg": 0.2
+     "pitch_deg": 0.1
     },
     {
      "start": 6,
@@ -70,14 +70,14 @@
     {
      "start": 9,
      "n_frames": 7,
-     "yaw_deg": -0.1,
-     "pitch_deg": 0.2
+     "yaw_deg": 0.0,
+     "pitch_deg": 0.1
     }
    ],
-   "yaw_mean": -0.19,
-   "yaw_std": 0.775,
-   "pitch_mean": 0.03,
-   "pitch_std": 0.21
+   "yaw_mean": -0.18,
+   "yaw_std": 0.777,
+   "pitch_mean": 0.01,
+   "pitch_std": 0.197
   }
  ]
 }

@@ -9,15 +9,18 @@ counter-clockwise; the scans fit clockwise (scripts/spin_check.py, docs/SPIN_PLA
 import numpy as np
 
 
-def deskew(points, vf, vl, wz, period=0.1, spin=1):
-    """Move each point into the sensor frame at t = 0 using constant vf, vl (m/s) and yaw rate wz (rad/s)."""
+def deskew(points, vf, wz, period=0.1035, spin=1):
+    """Move each point into the sensor frame at t = 0 using constant forward speed vf (m/s) and yaw rate wz (rad/s).
+
+    The sideways speed of OXTS (vl) is left out: it makes scan pairs fit worse. t = 0 is the scan stamp, not the later
+    image stamp. period: start to end stamp of a sweep. All three: docs/DESKEW_INPUTS_PLAN.md."""
     az = np.arctan2(points[:, 1], points[:, 0])
     t = -spin * az / (2 * np.pi) * period
     c, s = np.cos(wz * t), np.sin(wz * t)
     x, y = points[:, 0], points[:, 1]
     out = points.copy()
     out[:, 0] = c * x - s * y + vf * t
-    out[:, 1] = s * x + c * y + vl * t
+    out[:, 1] = s * x + c * y
     return out
 
 

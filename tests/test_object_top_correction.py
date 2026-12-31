@@ -11,6 +11,7 @@ DOC = (ROOT / "docs/OBJECT_TOP_CORRECTION.md").read_text()
 README = (ROOT / "README.md").read_text()
 OLD, NEW, SECOND = ROOT / "runs/before_fix", ROOT / "runs", ROOT / "runs/second_implementation"
 load = lambda folder, name: json.loads((folder / f"{name}.json").read_text())
+BEFORE_INPUTS = ROOT / "runs/before_deskew_inputs"      # the note compares the deskew runs made before docs/DESKEW_INPUTS_PLAN.md
 pc = lambda x: f"{100 * x:.0f}"
 ORDER = ("yaw +1", "yaw -1", "pitch +1", "pitch -1", "roll +1", "roll -1", "false_alarm_at_0")
 
@@ -21,7 +22,7 @@ def drive(folder, name, d):
 
 def optimum(name, d):
     def cell(folder):
-        x = drive(folder, name, d)
+        x = drive(BEFORE_INPUTS if folder == NEW and name.startswith("deskew") else folder, name, d)
         return f"{x['yaw_mean']:.2f} +- {x['yaw_std']:.2f} / {x['pitch_mean']:.2f} +- {x['pitch_std']:.2f}"
     return cell
 
@@ -104,8 +105,7 @@ def test_readme_sentences_about_single_subsets():
     yaw = [abs(s["yaw_deg"]) for s in _both()["0002"]["subsets"]]
     assert sorted(yaw)[-1] == 2.5 and sorted(yaw)[-2] <= 0.2 and "nine of the ten subsets lie within 0.2 deg" in README
     spread = lambda f, n: drive(f, n, "0002")["yaw_std"]
-    cw = sorted(spread(f, "deskew_0002_both_spin1") for f in (NEW, SECOND))
-    assert (f"{spread(NEW, 'score_optimum_both'):.2f} deg without it, {cw[0]:.2f} to {cw[1]:.2f} deg clockwise (two implementations) "
+    assert (f"{spread(NEW, 'score_optimum_both'):.2f} deg without it, {spread(NEW, 'deskew_0002_both_spin1'):.2f} deg clockwise "
             f"and {spread(NEW, 'deskew_0002_both_spin-1'):.2f} deg with the wrong spin") in README
     for f, n in ((NEW, "score_optimum_both"), (NEW, "deskew_0002_both_spin1"), (SECOND, "deskew_0002_both_spin1"), (NEW, "deskew_0002_both_spin-1")):
         assert [i for i, s in enumerate(drive(f, n, "0002")["subsets"]) if abs(s["yaw_deg"]) > 2] == [7]
