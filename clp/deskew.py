@@ -1,7 +1,7 @@
-"""Motion compensation of one Velodyne sweep to the camera trigger time.
+"""Motion compensation of one Velodyne sweep to the scan stamp.
 
-KITTI raw scans are not motion-compensated. The reference timestamp is mid-sweep, when
-the laser faces forward and the cameras are triggered (Geiger et al. 2013). A point at
+KITTI raw scans are not motion-compensated. The scan stamp is mid-sweep, when the
+scanner faces forward; the stamp of camera 2 is 10.5 ms later. A point at
 azimuth a was measured at t = -spin * a / (2 pi) * period, spin = +1 for clockwise
 rotation seen from above (azimuth decreasing in time). KITTI's devkit readme says
 counter-clockwise; the scans fit clockwise (scripts/spin_check.py, docs/SPIN_PLAN.md).

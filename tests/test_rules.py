@@ -18,7 +18,7 @@ from scripts import box_fusion, calib_sensitivity, pitch_check, recover_calib, s
 # ---------- clp ----------
 
 def test_deskew_turns_and_moves_by_hand():
-    # azimuth 90 deg is measured a quarter turn before the trigger: t = -0.025 s
+    # azimuth 90 deg is measured a quarter turn before the scan stamp: t = -0.025 s
     out = deskew(np.array([[0.0, 10.0, 1.0, 0.5]]), vf=4.0, wz=1.0, period=0.1)
     assert out[0] == pytest.approx([10 * np.sin(0.025) - 0.1, 10 * np.cos(0.025), 1.0, 0.5])
 
