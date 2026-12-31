@@ -355,7 +355,7 @@ The sweep takes about 1 min on 2 CPU threads and rewrites `runs/calib_sensitivit
 - Sensitivity and object numbers come from one drive (residential, 154 frames); the score-optimum checks add drives 0002, 0060, 0001, 0017 and 0013. Other scenes, especially open roads with few vertical edges, may give different edge-score numbers.
 - The KITTI calibration is the reference, so the true error is "relative to KITTI's calibration", which has its own residual error.
 - One error axis at a time; combined errors are not measured.
-- Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check and the spin check, constant speed and yaw rate over the sweep.
+- Synced and rectified data, camera 2 only. Sweep motion compensation (`clp/deskew.py`) is only used in the 0002 deskew check, the spin check and the time check, constant speed and yaw rate over the sweep.
 - Recovery searches yaw and pitch only, on a 0.1 deg grid; roll and translation are not recovered. Pitch fails on all three held-out drives (0001, 0017, 0013).
 
 ## Data and licence
