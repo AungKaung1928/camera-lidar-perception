@@ -214,7 +214,7 @@ Where does the parked-scene offset come from? Keeping only edge points closer th
 
 Near points alone put the parked scene and drive 0005 within 0.2 deg of KITTI's calibration, so in those scenes the far edge points (hedges, trees) caused the offset. On the fast drive 0002 near-only is worse: pitch is 1.3 deg off and scatters by 0.4 deg between subsets (yaw stays at -0.17 +- 0.10 deg). That drive is not short of near edge points (in the image, 304 per frame vs 188 in 0060 on every 10th frame, 252 vs 176 over all frames; `runs/drive_stats.json`).
 
-Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the camera trigger time using the OXTS forward speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
+Is it LiDAR motion distortion? At 10 m/s the car moves about 1 m during one 0.1 s sweep, and KITTI raw scans are not motion-compensated. `--spin 1` moves every point to the scan stamp (scanner facing forward) using the OXTS forward speed and yaw rate (Velodyne spinning clockwise); `--spin -1` is the same correction with the wrong spin, as a control. Drive 0002, both edge types:
 
 | deskew on 0002 | yaw optimum (deg) | pitch optimum (deg) |
 |---|---|---|
