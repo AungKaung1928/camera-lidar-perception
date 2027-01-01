@@ -30,7 +30,7 @@ What did not change: all three repairs fail their rule, 0046 passes its three co
 
 ## Old and new numbers
 
-"New" is what the code in this repo prints and what the README shows. Optimum rows: yaw / pitch, mean +- std over ten subsets, in deg. Repair rows: yaw +1 / yaw -1 / pitch +1 / pitch -1 / roll +1 / roll -1 / false alarm, mean of 0001, 0002 and 0013.
+"New" is what the code printed after these fixes, and what the README shows, except in the four deskew rows: later on the same day the inputs of the deskew changed ([plan](DESKEW_INPUTS_PLAN.md)), and the README shows that later run, at most 0.03 deg away from the values here (`runs/before_deskew_inputs/`). Optimum rows: yaw / pitch, mean +- std over ten subsets, in deg. Repair rows: yaw +1 / yaw -1 / pitch +1 / pitch -1 / roll +1 / roll -1 / false alarm, mean of 0001, 0002 and 0013.
 
 | result | before | new | second implementation |
 |---|---|---|---|

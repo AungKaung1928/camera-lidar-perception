@@ -116,6 +116,14 @@ def test_readme_sentences_about_single_subsets():
     assert f"pitch is {-n['pitch_mean']:.1f} deg off and scatters by {n['pitch_std']:.1f} deg between subsets (yaw stays at {n['yaw_mean']:.2f} +- {n['yaw_std']:.2f} deg)" in README
 
 
+def test_note_says_which_rows_the_readme_replaced():
+    """The README shows the deskew runs made after the inputs changed; the note keeps the ones before."""
+    d = [abs(drive(NEW, n, "0002")[k] - drive(BEFORE_INPUTS, n, "0002")[k]) for near in ("", "near15_")
+         for spin in ("1", "-1") for n in [f"deskew_0002_both_{near}spin{spin}"] for k in ("yaw_mean", "yaw_std", "pitch_mean", "pitch_std")]
+    assert len(d) == 16 and 0 < max(d) < 0.035
+    assert "except in the four deskew rows" in DOC and "at most 0.03 deg away from the values here" in DOC
+
+
 def test_second_implementation_agrees_on_a_made_up_scan():
     from second_edges import laser_order, object_top_mask, ring_starts, scan_order_mask
 
